@@ -184,24 +184,26 @@ export const camFor = (shot, u) => {
 
 // ---------- HERO (farmer) per shot: pos (WORLD), scale, expr, arms ----------
 // walk: [x1,z1] — shot ke u se (x,z) se (x1,z1) tak chalta hai.
+// FEEL FIX (2026-11-30): hero HAR shot me kuch KARE — khada hokar bolna = fail.
+// Har shot ka arm pose uski beat ki action hai (reach/up/hip/point/tilt).
 export const HERO = {
-  s01a: { x: -1.5, z: 2.0, s: 1.0, expr: 'smile', R: 'hang', L: 'hang', walk: [0.5, 0.8] },
+  s01a: { x: -1.5, z: 2.0, s: 1.0, expr: 'smile', R: 'reach', L: 'hang', walk: [0.5, 0.8] },
   s01b: { x: 1.2, z: -2.6, s: 1.0, expr: 'proud', R: 'point', L: 'hang' },
-  s02a: { x: 0, z: 0.8, s: 1.0, expr: 'wonder', R: 'hang', L: 'hang' },
+  s02a: { x: 0, z: 0.8, s: 1.0, expr: 'wonder', R: 'up', L: 'hang' },
   s03a: { x: -2.5, z: 2.0, s: 1.0, expr: 'relief', R: 'up', L: 'hang', walk: [-0.5, 1.0] },
-  s04a: { x: 0, z: 1.2, s: 1.0, expr: 'pained', R: 'hang', L: 'hang' },
+  s04a: { x: 0, z: 1.2, s: 1.0, expr: 'pained', R: 'hang', L: 'belly' },
   s05a: { x: 32.0, z: 0.9, s: 1.0, expr: 'stern', R: 'shield', L: 'hang' },
-  s05b: { x: 32.0, z: 0.9, s: 2.0, expr: 'stern', R: 'hang', L: 'hang' },
-  s06a: { x: 32.0, z: 0.9, s: 1.0, expr: 'relief', R: 'up', L: 'hang' },
-  s06b: { x: 32.0, z: 0.9, s: 1.0, expr: 'pained', R: 'hang', L: 'hang' },
-  s07a: { x: 32.0, z: 0.9, s: 1.0, expr: 'neutral', R: 'belly', L: 'hang' },
-  s07b: { x: 32.0, z: 0.9, s: 1.0, expr: 'smile', R: 'belly', L: 'hang' },
+  s05b: { x: 32.0, z: 0.9, s: 2.0, expr: 'stern', R: 'hang', L: 'hang', tilt: 1 },
+  s06a: { x: 32.0, z: 0.9, s: 1.0, expr: 'relief', R: 'reach', L: 'hang' },
+  s06b: { x: 32.0, z: 0.9, s: 1.0, expr: 'pained', R: 'hip', L: 'hang' },
+  s07a: { x: 32.0, z: 0.9, s: 1.0, expr: 'neutral', R: 'belly', L: 'reach' },
+  s07b: { x: 32.0, z: 0.9, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
   s08a: { x: 0, z: -1.5, s: 1.0, expr: 'smile', R: 'hip', L: 'hip' },
   s08b: { x: 1.2, z: -1.0, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
-  s09a: { x: 0, z: -2.0, s: 1.0, expr: 'stern', R: 'hang', L: 'hang' },
-  s09b: { x: 0, z: -2.0, s: 2.0, expr: 'stern', R: 'hang', L: 'hang' },
+  s09a: { x: 0, z: -2.0, s: 1.0, expr: 'stern', R: 'hip', L: 'hip' },
+  s09b: { x: 0, z: -2.0, s: 2.0, expr: 'stern', R: 'hang', L: 'hang', tilt: -1 },
   s10a: { x: 32.0, z: 0.9, s: 2.0, expr: 'nervous', R: 'belly', L: 'hang' },
-  s10b: { x: 32.0, z: 0.9, s: 1.0, expr: 'pained', R: 'hang', L: 'hang' },
+  s10b: { x: 32.0, z: 0.9, s: 1.0, expr: 'pained', R: 'hang', L: 'hang', tilt: 1 },
   s11a: { x: -31.2, z: 0.3, s: 1.0, expr: 'wonder', R: 'reach', L: 'hang' },
   s11b: { x: -32.2, z: 0.3, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
   s12a: { x: 1.2, z: -2.6, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
@@ -277,7 +279,7 @@ export const BOARD_SHOTS = {
 // held lease paper (spine — held up L15, in hero's hand L16),
 // calendar on the house wall, meter dial — all driven by shot id here.
 export const PROP_SHOTS = {
-  cash: ['s05a', 's06a'],
+  cash: ['s05a'], // FEEL FIX 2026-11-30: s06a me buyer ja chuka — uska cash hawa me latka + left edge kata dikhta tha; ab sirf s05a (buyer ke haath me)
   leasePaper: ['s07a', 's07b'],
   heldPaper: ['s15b', 's16a'],
   calendar: ['s10b'],
