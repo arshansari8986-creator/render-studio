@@ -161,15 +161,24 @@ skyMesh.position.set(0, 0, 0); scene.add(skyMesh);
 const sunDiscMat = bas({ color: 0xffb060, fog: false });
 const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(2.0, 24), sunDiscMat);
 sunDisc.position.set(-13, 6.5, -27); scene.add(sunDisc);
-const cloudMat = new THREE.SpriteMaterial({ map: FX.puffTexture([[0, 'rgba(255,255,255,0.9)'], [1, 'rgba(255,255,255,0)']]), transparent: true, opacity: 0.8, depthWrite: false, fog: false });
+const cloudMat = new THREE.SpriteMaterial({ map: FX.puffTexture([[0, 'rgba(255,255,255,0.9)'], [1, 'rgba(255,255,255,0)']]), transparent: true, opacity: 0.85, depthWrite: false, fog: false });
 cloudMat.color.set(0xfff2e0);
+// Baadal — mandir (upar, bade) + dukaan (gali ke upar) — khaali aasmaan kabhi nahi.
+// [x, y, z, sx, sy]
+const CLOUD_DEFS = [
+  [-22, 7.2, -24, 8, 3.0], [-14.5, 9.0, -24, 10, 3.4], [-7, 7.2, -24, 8, 3.0],
+  [0.5, 9.0, -24, 11, 3.6], [8, 7.2, -24, 8, 3.0], [15.5, 9.0, -24, 10, 3.4],
+  [23, 7.2, -24, 9, 3.2], [30.5, 9.7, -24, 10, 3.4], [30.5, 12.2, -24, 9, 3.0],
+  [-15, 12.5, -24, 11, 3.4], [-5, 13.5, -24, 9, 3.0], [5, 12.5, -24, 10, 3.2], [15, 14, -24, 9, 3.0],
+  [-34, 8, -24, 9, 3.2], [-30, 10.5, -24, 10, 3.4], [-26, 8, -24, 9, 3.2], [-22, 11, -24, 10, 3.4], [-18, 9, -24, 9, 3.2],
+];
 const clouds = [];
-for (let i = 0; i < 9; i++) {
+CLOUD_DEFS.forEach(([cx, cy, cz, sx, sy]) => {
   const sp = new THREE.Sprite(cloudMat);
-  sp.position.set(-22 + i * 7.5, 7.2 + (i % 3) * 1.8 + (i >= 7 ? 2.5 : 0), -24);
-  sp.scale.set(7 + (i % 3) * 2.5, 2.6 + (i % 2) * 0.8, 1);
+  sp.position.set(cx, cy, cz); sp.scale.set(sx, sy, 1);
+  sp.userData.bx = cx;
   scene.add(sp); clouds.push(sp);
-}
+});
 // ---------- zameen (dhool-mitti) — gali + saloon ke neeche ----------
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), lam({ map: tex(dirt(7), 8, 8), color: 0xb59a72 }));
 ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, -4);
@@ -297,10 +306,10 @@ const shik3 = shadowed(box(1.2, 0.5, 0.7, shikharaMat)); shik3.position.set(0, 3
 const shikTop = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), lam({ color: 0xc8902a })));
 shikTop.position.set(0, 4.35, -2.6); mandirGroup.add(shikTop);
 // dhwaj (flag) — shikhara ke upar, kesariya jhanda
-const flagPole = cyl(0.02, 0.02, 0.9, lam({ color: 0x5a4632 }), 6);
-flagPole.position.set(0, 4.9, -2.6); mandirGroup.add(flagPole);
+const flagPole = cyl(0.02, 0.02, 0.6, lam({ color: 0x5a4632 }), 6);
+flagPole.position.set(0, 4.8, -2.6); mandirGroup.add(flagPole);
 const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), lam({ color: 0xe8860c, side: THREE.DoubleSide }));
-flag.position.set(0.27, 5.15, -2.6); mandirGroup.add(flag);
+flag.position.set(0.27, 4.95, -2.6); mandirGroup.add(flag);
 // ---------- ghanti (temple bell) — darwaze ke upar latki hui ----------
 const bell = new THREE.Group();
 const bellTop = cyl(0.02, 0.02, 0.25, lam({ color: 0x5a4632 }), 6); bellTop.position.y = 0.12; bell.add(bellTop);
@@ -335,7 +344,7 @@ flowerBasket(0.9, 0.15, -0.75, rose, mandirGroup);
 const tonneBoardGrp = new THREE.Group(); mandirGroup.add(tonneBoardGrp);
 const tonneBoardTex = textBoard(600, 420, (g, w, h) => {
   boardBase(g, w, h, '#f5c542');
-  g.fillStyle = '#f5c542'; g.font = 'bold 120px sans-serif';
+  g.fillStyle = '#f5c542'; g.font = 'bold 100px sans-serif';
   g.fillText('50 TONNE', w / 2, 185);
   g.fillStyle = '#f5e9d0'; g.font = 'bold 46px sans-serif';
   g.fillText('ROZ PHOOL', w / 2, 300);
@@ -352,7 +361,7 @@ const parapetMat = lam({ map: tex(stone(4), 2, 1), color: 0xb8a888 });
 const parapetL = shadowed(box(0.25, 1.0, 5.0, parapetMat)); parapetL.position.set(-3.6, 0.5, 0.8); mandirGroup.add(parapetL);
 const parapetR = shadowed(box(0.25, 1.0, 5.0, parapetMat)); parapetR.position.set(3.6, 0.5, 0.8); mandirGroup.add(parapetR);
 // ---------- ped (aangan ke bayein) + diya stambh ----------
-tree(-3.9, -1.6, 0.85, mandirGroup);
+tree(-4.8, -1.6, 0.85, mandirGroup);
 const diyaStand = shadowed(cyl(0.06, 0.09, 0.9, lam({ color: 0x5a4632 }), 8));
 diyaStand.position.set(3.0, 0.45, 1.2); mandirGroup.add(diyaStand);
 const diyaTop = shadowed(cyl(0.14, 0.1, 0.08, diyaMat, 10)); diyaTop.position.set(3.0, 0.94, 1.2); mandirGroup.add(diyaTop);
@@ -369,6 +378,23 @@ const scatterMat = lam({ color: 0xe8860c });
 [[-1.2, 1.5], [0.5, 2.0], [1.8, 1.2], [-2.2, 0.6], [0.2, 0.4]].forEach(([sx, sz]) => {
   const p = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), scatterMat);
   p.scale.set(1, 0.4, 1); p.position.set(sx, 0.04, sz); p.castShadow = true; mandirGroup.add(p);
+});
+// ---------- door pahadiyan (mandir ke peeche) — horizon bharta hai, khaali aasmaan nahi ----------
+[[-7, -14], [0, -15], [7, -14]].forEach(([hx, hz]) => {
+  const hill = new THREE.Mesh(new THREE.SphereGeometry(9, 12, 8), hillMat);
+  hill.scale.set(1, 0.35, 0.5); hill.position.set(hx, 0, hz); mandirGroup.add(hill);
+});
+// ---------- pakshi (aasmaan me) — khaali aasmaan bharta hai ----------
+const birdMat = bas({ color: 0x3a3230, fog: false });
+const birds = [];
+[[-6, 10.5, -18], [4, 12, -20], [12, 9.5, -17]].forEach(([bx, by, bz]) => {
+  const b = new THREE.Group();
+  const w1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.08), birdMat);
+  w1.rotation.z = 0.5; w1.position.x = -0.19; b.add(w1);
+  const w2 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.08), birdMat);
+  w2.rotation.z = -0.5; w2.position.x = 0.19; b.add(w2);
+  b.position.set(bx, by, bz); b.userData.bx = bx; b.userData.by = by;
+  mandirGroup.add(b); birds.push(b);
 });
 
 // =====================================================================
@@ -397,15 +423,15 @@ awning.rotation.x = -Math.PI / 2 + 0.25; awning.position.set(0, 2.35, 0.1); duka
   const pole = cyl(0.035, 0.035, 2.3, lam({ color: 0x5a4632 }), 6);
   pole.position.set(px, 1.15, pz); dukaanGroup.add(pole);
 });
-garland(-1.25, 2.0, 0.75, 1.25, 2.0, 0.75, 14, dukaanGroup, 0.15);
+garland(-1.25, 1.85, 0.75, 1.25, 1.85, 0.75, 14, dukaanGroup, 0.15);
 // ---------- dukaan ka sign — "PHOOL" (awning ke upar, wall-mounted jaisa) ----------
 const phoolSignTex = textBoard(500, 200, (g, w, h) => {
   boardBase(g, w, h, '#f5c542');
   g.fillStyle = '#f5c542'; g.font = 'bold 100px sans-serif';
   g.fillText('PHOOL', w / 2, 135);
 });
-const phoolSign = boardMesh(1.5, 0.6, phoolSignTex);
-phoolSign.position.set(0, 2.45, -0.1); dukaanGroup.add(phoolSign);
+const phoolSign = boardMesh(1.2, 0.5, phoolSignTex);
+phoolSign.position.set(-0.1, 2.05, -0.1); dukaanGroup.add(phoolSign);
 // ---------- counter par tokriyan — genda (narangi) + gulab (laal) + genda mala ----------
 flowerBasket(-0.7, 0.94, 0.3, marigold, dukaanGroup);
 flowerBasket(0.0, 0.94, 0.3, rose, dukaanGroup);
@@ -478,7 +504,7 @@ agarHand.position.set(0.55, 1.4, 0.9); agarHand.rotation.set(0, 0, 0.3); agarHan
 // 8.4 TONNE: dayein peeche (2.6, 1.3, -1.2)
 const tonne84Grp = boardOnPosts(dukaanGroup, 1.3, 0.9, (g, w, h) => {
   boardBase(g, w, h, '#f5c542');
-  g.fillStyle = '#f5c542'; g.font = 'bold 110px sans-serif'; g.fillText('8.4 TONNE', w / 2, 185);
+  g.fillStyle = '#f5c542'; g.font = 'bold 95px sans-serif'; g.fillText('8.4 TONNE', w / 2, 185);
   g.fillStyle = '#f5e9d0'; g.font = 'bold 44px sans-serif'; g.fillText('ROZ — UP', w / 2, 300);
 }, 2.6, 1.35, -1.2);
 // 2017: bayein peeche (-2.6, 1.3, -1.2) — "KANPUR PHOOL CO. • 2017"
@@ -636,7 +662,8 @@ window.renderFrame = (f) => {
   camera.fov = cam.fov; camera.updateProjectionMatrix();
   if (cam.roll) camera.rotateZ(cam.roll * Math.PI / 180);
   applyEnv(shot.env);
-  clouds.forEach((sp, i) => { sp.position.x = -22 + i * 7.5 + Math.sin(f * 0.004 + i) * 0.6; });
+  clouds.forEach((sp, i) => { sp.position.x = sp.userData.bx + Math.sin(f * 0.004 + i) * 0.6; });
+  birds.forEach((b, i) => { b.position.x = b.userData.bx + Math.sin(f * 0.003 + i * 2.1) * 0.8; b.position.y = b.userData.by + Math.sin(f * 0.005 + i * 1.7) * 0.25; });
   treeG.forEach((fol, i) => { fol.rotation.z = Math.sin(f * 0.02 + i * 1.3) * 0.02; });
   ALL_CARDS.forEach((c) => c.hide());
   const cp = cam.pos;
@@ -648,6 +675,9 @@ window.renderFrame = (f) => {
   tonneBoardGrp.visible = ['s02a', 's02b', 's15a', 's15b'].includes(shot.id);
   board2017Grp.visible = ['s16a', 's16b'].includes(shot.id);
   tonne84Grp.visible = ['s19a', 's19b'].includes(shot.id);
+  // PHOOL sign sirf un shots me jahan poora frame me aata hai — kata hua sign kabhi nahi.
+  // s07a/s11a: left kinare se kata; s14a: agarbatti bundle "L" dhak deta hai.
+  phoolSign.visible = ['s03a', 's03b', 's04a', 's06a', 's10a'].includes(shot.id);
   malaHand.visible = shot.id === 's04a';
   fallingPetals.visible = shot.id === 's04b';
   if (fallingPetals.visible) {
