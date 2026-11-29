@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import * as FX from './fx.js';
 import * as T from './toon.js';
 import { idle, blinkAt, q, clamp } from './motion.js';
-import { tex, plaster, stone, dirt, grass, tinRoof } from './paint.js';
+import { tex, plaster, stone, dirt, grass, tinRoof, planks } from './paint.js';
 import { ENV } from './envelope.js';
 
 const W = 1080, H = 1920;
@@ -256,8 +256,38 @@ salFloor.rotation.x = -Math.PI / 2; salFloor.position.set(0, 0.01, 0.3); salFloo
 const salBack = shadowed(box(6.5, 3.6, 0.2, salWallMat)); salBack.position.set(0, 1.8, -2.0); saloonGroup.add(salBack);
 const salLeft = shadowed(box(0.2, 3.6, 5.5, salWallMat)); salLeft.position.set(-3.25, 1.8, 0.3); saloonGroup.add(salLeft);
 const salRight = shadowed(box(0.2, 3.6, 5.5, salWallMat)); salRight.position.set(3.25, 1.8, 0.3); saloonGroup.add(salRight);
-const salCeil = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 5.5), bas({ color: 0xe8dcc0 }));
-salCeil.rotation.x = Math.PI / 2; salCeil.position.set(0, 3.6, 0.3); saloonGroup.add(salCeil);
+const salCeil = new THREE.Mesh(new THREE.PlaneGeometry(6.5, 8.5), lam({ map: tex(planks(3), 2, 2), color: 0xc8a878 }));
+salCeil.rotation.x = Math.PI / 2; salCeil.position.set(0, 3.6, 0.55); saloonGroup.add(salCeil);
+// V2 CEILING FILL (flaw 1: wide shots me upar ~25% khaali safed ceiling thi):
+// - chhat ab lakdi ke takhte (planks texture) + peeche tak badi (7.0) — aasmaan ki jhalak band.
+// - 4 lakdi ki kaddeyaan (beams) chhat ke neeche, chhat ko bhara hua dikhati hain.
+// - chhat wala pankha (ghumta hai) + dusra latka bulb — upar ka hissa ab khaali nahi.
+// Naye props chhat par hain (sab boards se upar) — kisi board/chehre ko occlude nahi karte.
+const beamMat = lam({ color: 0x4a3626 });
+[-1.8, -0.6, 0.6, 1.8].forEach((bz) => {
+  const bm = shadowed(box(6.5, 0.14, 0.2, beamMat)); bm.position.set(0, 3.52, bz); saloonGroup.add(bm);
+});
+// chhat wala pankha — rod + hub + 3 blades (renderFrame me ghumta hai)
+const ceilFan = new THREE.Group(); ceilFan.position.set(-0.7, 3.2, 0.8); saloonGroup.add(ceilFan);
+const ceilFanRod = cyl(0.02, 0.02, 0.4, lam({ color: 0x2a201a }), 6); ceilFanRod.position.y = 0.2; ceilFan.add(ceilFanRod);
+const ceilFanHub = shadowed(cyl(0.08, 0.08, 0.08, lam({ color: 0x3a3a3a }), 10)); ceilFan.add(ceilFanHub);
+const ceilFanBlades = new THREE.Group(); ceilFan.add(ceilFanBlades);
+for (let i = 0; i < 3; i++) {
+  const holder = new THREE.Group(); holder.rotation.y = (i * Math.PI * 2) / 3;
+  const bl = box(0.55, 0.015, 0.12, lam({ color: 0x7a6a5a })); bl.position.set(0.32, 0, 0); holder.add(bl); ceilFanBlades.add(holder);
+}
+// dusra latka bulb (bayein taraf) — pehle wale ka joda
+const bulbCord2 = cyl(0.012, 0.012, 0.5, lam({ color: 0x2a201a }), 6);
+bulbCord2.position.set(-1.8, 3.35, 0.8); saloonGroup.add(bulbCord2);
+const bulb2 = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 10), bas({ color: 0xffe8a0 }));
+bulb2.position.set(-1.8, 3.05, 0.8); saloonGroup.add(bulb2);
+const bulbGlow2 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), bas({ color: 0xffe8a0, transparent: true, opacity: 0.25 }));
+bulbGlow2.position.set(-1.8, 3.05, 0.8); saloonGroup.add(bulbGlow2);
+// dado (neeche ki gehri patti) — deewaar ka neeche hissa, plaster ko ground karta hai (V2: flat deewaar fix)
+const dadoMat = lam({ color: 0x8a6a4a });
+const dadoBack = box(6.5, 0.25, 0.04, dadoMat); dadoBack.position.set(0, 0.125, -1.89); saloonGroup.add(dadoBack);
+const dadoLeft = box(0.04, 0.25, 5.5, dadoMat); dadoLeft.position.set(-3.14, 0.125, 0.3); saloonGroup.add(dadoLeft);
+const dadoRight = box(0.04, 0.25, 5.5, dadoMat); dadoRight.position.set(3.14, 0.125, 0.3); saloonGroup.add(dadoRight);
 // latka hua bulb — chhat se taar + garam bulb (saloon ki roshni)
 const bulbCord = cyl(0.012, 0.012, 0.5, lam({ color: 0x2a201a }), 6);
 bulbCord.position.set(0.4, 3.35, 0.3); saloonGroup.add(bulbCord);
@@ -293,7 +323,7 @@ const posterTex = textBoard(400, 300, (g, w, h) => {
   g.fillText('₹50', w / 2, 210);
 });
 const poster = boardMesh(0.8, 0.6, posterTex);
-poster.position.set(-2.5, 2.55, -1.88); saloonGroup.add(poster);
+poster.position.set(-2.1, 2.55, -1.88); saloonGroup.add(poster); // V2: x -2.5→-2.1 (s01a me left edge par kata tha)
 // ---------- ₹137 BOARD (L17 reveal) — back wall left, hero board ke bayein ----------
 // Visibility: sirf s17a se aage (reveal se pehle dikhe to L16 ka twist leak ho jata hai).
 // renderFrame me toggle hota hai (REVEAL_VIS).
@@ -487,7 +517,7 @@ const brHandle = cyl(0.02, 0.02, 1.1, lam({ color: 0x8a6a3a }), 6); brHandle.pos
 const brHead = box(0.05, 0.28, 0.18, lam({ color: 0xc2a35a })); brHead.position.y = 0.02; broomWall.add(brHead);
 broomWall.position.set(-2.7, 0, -0.6); broomWall.rotation.z = 0.25; saloonGroup.add(broomWall);
 const dustbin = shadowed(cyl(0.2, 0.16, 0.42, lam({ color: 0x5a7a8a }), 14));
-dustbin.position.set(-1.8, 0.21, 0.9); saloonGroup.add(dustbin);
+dustbin.position.set(-1.4, 0.21, 0.9); saloonGroup.add(dustbin); // V2: x -1.8→-1.4 (s05b me left edge par sirf sliver dikhta tha)
 // ---------- kate baal farsh par (chair ke paas, s04/s05 me dikhte hain) ----------
 const floorHair = new THREE.Group(); saloonGroup.add(floorHair);
 [[0.35, -0.25], [0.6, 0.05], [-0.15, 0.25], [0.45, -0.45], [0.1, 0.5]].forEach(([hx, hz]) => {
@@ -753,6 +783,7 @@ window.renderFrame = (f) => {
   clouds.forEach((sp, i) => { sp.position.x = -22 + i * 7.5 + Math.sin(f * 0.004 + i) * 0.6; });
   treeG.forEach((fol, i) => { fol.rotation.z = Math.sin(f * 0.02 + i * 1.3) * 0.02; });
   fanBlades.rotation.z = f * 0.45; // deewaar wala pankha ghumta hai
+  ceilFanBlades.rotation.y = f * 0.35; // chhat wala pankha ghumta hai (V2)
   ALL_CARDS.forEach((c) => c.hide());
   const cp = cam.pos;
   const set = shot.set;
@@ -760,7 +791,10 @@ window.renderFrame = (f) => {
   galiGroup.visible = set === 'gali';
   // per-shot props
   // REVEAL visibility — boards/boxes sirf apni line se aage dikhte hain (twist leak na ho).
-  const AFTER_137 = ['s17a', 's17b', 's18a', 's18b', 's18c', 's19a', 's19b', 's20a', 's20b', 's21a', 's22a', 's22b'];
+  const AFTER_137 = ['s17a', 's17b', 's18a', 's18b', 's18c', 's19a', 's19b', 's20a', 's20b', 's21a'];
+  // V2: s22a/s22b (LOOP-BACK) me ₹137 board NAHI dikhta — loop-back hook wale pal par wapas
+  // jata hai (reveal se pehle), isliye board wahan hota hi nahi. Isse f_63s ka left-edge cut
+  // bhi khatm hota hai (board + naai dono ek 9:16 frame me fit nahi hote the).
   const AFTER_CRORE = ['s18a', 's18b', 's18c', 's19a', 's19b', 's20a', 's20b', 's21a', 's22a', 's22b'];
   const AFTER_SEPT = ['s19a', 's19b', 's20a', 's20b', 's21a', 's22a', 's22b'];
   const AFTER_BOX3 = ['s20a', 's20b', 's21a', 's22a', 's22b'];
