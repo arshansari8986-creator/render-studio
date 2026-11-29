@@ -79,7 +79,7 @@ export const CAMS = {
   // s01b close-up (s 2.0) — phool wale ka chehra, kachre ki taraf dekh raha; poora chehra, margin.
   s01b: [[0.85, 2.6, 4.7], [0.85, 2.8, 0.3], 40, 0, [0.85, 2.6, 4.6], [0.85, 2.8, 0.3], 40, 0],
   // s02a 50 TONNE board wide — board + mandir; board poora frame me.
-  s02a: [[1.6, 1.7, 5.0], [1.9, 1.3, -1.0], 50, 0, [1.55, 1.68, 4.8], [1.9, 1.3, -1.0], 50, 0],
+  s02a: [[1.6, 1.8, 5.0], [1.9, 1.6, -1.0], 54, 0, [1.55, 1.78, 4.8], [1.9, 1.6, -1.0], 54, 0],
   // s02b board push-in — "50 TONNE" bada, phool wala dayein (board ke peeche nahi).
   s02b: [[1.8, 1.7, 4.2], [1.9, 1.3, -0.5], 48, 0, [1.9, 1.68, 4.0], [1.9, 1.3, -0.5], 48, 0],
   // s03a dukaan wide — stall + tokriyan + bori + sign; gali + ghar peeche.
@@ -91,7 +91,7 @@ export const CAMS = {
   // s04b evening throwing — phool girte (fallingPetals), phool wala jhuka.
   s04b: [[-27.0, 1.6, 3.4], [-28, 0.9, 0.8], 50, 0, [-27.1, 1.58, 3.2], [-28, 0.9, 0.8], 50, 0],
   // s05a tired face close-up (s 2.0) — das saal se yehi; thaka chehra.
-  s05a: [[-27.15, 2.4, 5.4], [-28, 2.5, 0.9], 40, 0, [-27.15, 2.4, 5.3], [-28, 2.5, 0.9], 40, 0],
+  s05a: [[-27.15, 2.35, 5.4], [-28, 2.35, 0.9], 40, 0, [-27.15, 2.35, 5.3], [-28, 2.35, 0.9], 40, 0],
   // s06a stops throwing — phool wala phool pakde, faisla (medium, wonder).
   s06a: [[-27.3, 1.7, 3.2], [-28, 1.2, 0.7], 48, 0, [-27.4, 1.68, 3.0], [-28, 1.2, 0.7], 48, 0],
   // s07a filling the sack — phool wala bori me phool daalta (medium, reach).
@@ -99,7 +99,7 @@ export const CAMS = {
   // s08a neighbour doubts — mohalle wala haste hue, phool wala bayein.
   s08a: [[-27.0, 1.7, 3.6], [-28.4, 1.3, 0.8], 50, 0, [-27.1, 1.68, 3.4], [-28.4, 1.3, 0.8], 50, 0],
   // s08b phool wala reaction — close-up (s 2.0), determined.
-  s08b: [[-27.15, 2.4, 5.4], [-28, 2.5, 0.9], 40, 0, [-27.15, 2.4, 5.3], [-28, 2.5, 0.9], 40, 0],
+  s08b: [[-27.15, 2.35, 5.4], [-28, 2.35, 0.9], 40, 0, [-27.15, 2.35, 5.3], [-28, 2.35, 0.9], 40, 0],
   // s09a sack close-up — bori me sookhe phool (dried, brown).
   s09a: [[-26.6, 1.5, 3.6], [-26.8, 0.7, 1.1], 40, 0, [-26.6, 1.48, 3.5], [-26.8, 0.7, 1.1], 40, 0],
   // s09b phool wala + sack — medium, bori ki taraf dekh raha.
@@ -107,19 +107,19 @@ export const CAMS = {
   // s10a neighbours laughing — wide, do mohalle wale haste hue.
   s10a: [[-27.0, 1.8, 4.2], [-28.2, 1.3, 0.8], 52, 0, [-27.1, 1.78, 4.0], [-28.2, 1.3, 0.8], 52, 0],
   // s10b phool wala unfazed — close-up (s 2.0), shaant.
-  s10b: [[-27.15, 2.4, 5.4], [-28, 2.5, 0.9], 40, 0, [-27.15, 2.4, 5.3], [-28, 2.5, 0.9], 40, 0],
+  s10b: [[-27.15, 2.35, 5.4], [-28, 2.35, 0.9], 40, 0, [-27.15, 2.35, 5.3], [-28, 2.35, 0.9], 40, 0],
   // s11a keeps filling — bori me phool daalta (medium, reach).
   s11a: [[-26.5, 1.8, 4.5], [-27.2, 1.0, 1.0], 50, 0, [-26.6, 1.78, 4.3], [-27.2, 1.0, 1.0], 50, 0],
   // s12a knows something — close-up (s 2.0), thoughtful → halki smile.
-  s12a: [[-27.15, 2.4, 5.4], [-28, 2.5, 0.9], 40, 0, [-27.15, 2.4, 5.3], [-28, 2.5, 0.9], 40, 0],
+  s12a: [[-27.15, 2.35, 5.4], [-28, 2.35, 0.9], 40, 0, [-27.15, 2.35, 5.3], [-28, 2.35, 0.9], 40, 0],
   // s13a smells dried flowers — close-up, sookhe phool sunghta, smile.
-  s13a: [[-27.15, 2.4, 5.4], [-28, 2.5, 0.9], 40, 0, [-27.15, 2.4, 5.3], [-28, 2.5, 0.9], 40, 0],
+  s13a: [[-27.15, 2.35, 5.4], [-28, 2.35, 0.9], 40, 0, [-27.15, 2.35, 5.3], [-28, 2.35, 0.9], 40, 0],
   // s14a REVEAL — agarbatti bundle haath me (agarHand), close-up.
   s14a: [[-27.4, 1.7, 4.2], [-27.9, 1.4, 0.9], 46, 0, [-27.5, 1.68, 4.0], [-27.9, 1.4, 0.9], 46, 0],
   // s14b agarbatti + sack — medium, bundle + bori dono.
   s14b: [[-26.8, 1.7, 3.4], [-27.2, 1.0, 1.0], 48, 0, [-26.9, 1.68, 3.2], [-27.2, 1.0, 1.0], 48, 0],
   // s15a 50 TONNE board wide (morning) — board + mandir, loop jaisa.
-  s15a: [[1.6, 1.7, 5.0], [1.9, 1.3, -1.0], 50, 0, [1.55, 1.68, 4.8], [1.9, 1.3, -1.0], 50, 0],
+  s15a: [[1.6, 1.8, 5.0], [1.9, 1.6, -1.0], 54, 0, [1.55, 1.78, 4.8], [1.9, 1.6, -1.0], 54, 0],
   // s15b phool wala + board — medium, board ki taraf ishaara.
   s15b: [[1.8, 1.7, 4.2], [1.9, 1.3, -0.5], 48, 0, [1.9, 1.68, 4.0], [1.9, 1.3, -0.5], 48, 0],
   // s16a 2017 board wide — "KANPUR PHOOL CO. • 2017" poora frame me.
@@ -129,9 +129,9 @@ export const CAMS = {
   // s17a agarbatti sack — medium, bori + bundles.
   s17a: [[-26.8, 1.6, 3.4], [-27.0, 0.9, 1.0], 48, 0, [-26.9, 1.58, 3.2], [-27.0, 0.9, 1.0], 48, 0],
   // s17b phool wala + sack — close-up, garv/smile.
-  s17b: [[-27.15, 2.4, 5.4], [-28, 2.5, 0.9], 40, 0, [-27.15, 2.4, 5.3], [-28, 2.5, 0.9], 40, 0],
+  s17b: [[-27.15, 2.35, 5.4], [-28, 2.35, 0.9], 40, 0, [-27.15, 2.35, 5.3], [-28, 2.35, 0.9], 40, 0],
   // s18a river memory — mandir, phool wala tokri liye, shaam.
-  s18a: [[1.2, 1.7, 4.6], [-0.2, 1.2, -0.8], 50, 0, [1.15, 1.68, 4.4], [-0.2, 1.2, -0.8], 50, 0],
+  s18a: [[1.2, 1.95, 5.0], [-0.2, 1.55, -0.8], 54, 0, [1.15, 1.93, 4.8], [-0.2, 1.55, -0.8], 54, 0],
   // s18b flowers close-up — tokri me phool, shaam ki roshni.
   s18b: [[0.4, 1.5, 3.0], [-0.9, 0.6, -0.75], 44, 0, [0.4, 1.48, 2.9], [-0.9, 0.6, -0.75], 44, 0],
   // s19a 8.4 TONNE board wide — poora frame me.
