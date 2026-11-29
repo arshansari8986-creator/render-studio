@@ -70,15 +70,27 @@ function skyTex(stops) {
   });
 }
 const SKIES = {
-  morning: skyTex([[0, '#6a9fd0'], [0.5, '#a8c8e8'], [1, '#ffe0b0']]),
-  day: skyTex([[0, '#4a8ac8'], [0.5, '#9ec8e8'], [1, '#e8f4f8']]),
-  evening: skyTex([[0, '#c96a4a'], [0.55, '#f2a35e'], [1, '#ffe8c0']]),
+  // FEEL FIX 2026-11-30: deeper, richer gradients — purana aasmaan ACES me dhul kar pale blue lagta tha
+  morning: skyTex([[0, '#4a7ab0'], [0.5, '#8ab8e0'], [1, '#ffe0b0']]),
+  day: skyTex([[0, '#2f6ab0'], [0.5, '#7ab8e8'], [1, '#e8f4f8']]),
+  evening: skyTex([[0, '#a84a34'], [0.55, '#e88a4a'], [1, '#ffe0b0']]),
 };
 const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(130, 32, 16),
   new THREE.MeshBasicMaterial({ map: SKIES.morning, side: THREE.BackSide, fog: false }));
 scene.add(skyMesh);
-const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(2.2, 24),
-  new THREE.MeshBasicMaterial({ color: 0xfff2c8, fog: false }));
+// FEEL FIX 2026-11-30: glowing sun — purana flat pale circle kagaz ka chaand lagta tha.
+// Radial gradient: bright core + warm halo (transparent edge). applyEnv position/
+// colour/scale set karta rehta hai (ENVS.sunDisc) — plane 8x8, core ~2m.
+const sunTex = canvasTex(256, 256, (g, w, h) => {
+  const gr = g.createRadialGradient(128, 128, 4, 128, 128, 128);
+  gr.addColorStop(0, 'rgba(255,252,230,1)');
+  gr.addColorStop(0.25, 'rgba(255,240,180,0.95)');
+  gr.addColorStop(0.5, 'rgba(255,210,120,0.45)');
+  gr.addColorStop(1, 'rgba(255,200,100,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+const sunDisc = new THREE.Mesh(new THREE.PlaneGeometry(8, 8),
+  new THREE.MeshBasicMaterial({ map: sunTex, transparent: true, fog: false, depthWrite: false }));
 sunDisc.position.set(-6, 11, -27); scene.add(sunDisc);
 const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.96, fog: true });
 const clouds = [];
@@ -91,6 +103,9 @@ function cloudAt(x, y, z, s) {
   g.position.set(x, y, z); g.scale.setScalar(s); g.userData.bx = x; scene.add(g); clouds.push(g);
 }
 for (const cx of [-45, -28, -12, 4, 20, 36, 50]) cloudAt(cx, 20 + (cx % 3) * 2, -55 - Math.abs(cx % 5) * 3, 2.0 + (Math.abs(cx) % 3) * 0.4);
+// FEEL FIX 2026-11-30: second cloud row, LOWER + BIGGER — field wides me aasmaan
+// ~40% khaali tha. Suraj ki lane (morning/evening x -20..-4, day x 2..10) se bacho.
+for (const cx of [-52, -36, 20, 36, 52]) cloudAt(cx, 13 + (Math.abs(cx) % 3) * 1.5, -48 - Math.abs(cx % 6) * 2, 2.8 + (Math.abs(cx) % 3) * 0.5);
 const hillMat = std({ color: 0x4a5a42, roughness: 1 });
 for (const [x, z, s] of [[-38, -52, 30], [-12, -56, 36], [14, -54, 34], [40, -50, 28], [0, -64, 42], [-58, -38, 22], [58, -40, 24]]) {
   const h = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), hillMat);
@@ -99,7 +114,7 @@ for (const [x, z, s] of [[-38, -52, 30], [-12, -56, 36], [14, -54, 34], [40, -50
 // Birds — khaali aasmaan kabhi nahi.
 const birdMat = new THREE.MeshBasicMaterial({ color: 0x3a3230, fog: false });
 const birds = [];
-for (const [bx, by, bz] of [[-38, 11, -20], [-6, 12.5, -22], [26, 10.5, -18], [44, 12, -24], [-20, 9.5, -15], [12, 13, -26]]) {
+function birdAt(bx, by, bz) {
   const b = new THREE.Group();
   const w1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.08), birdMat);
   w1.rotation.z = 0.5; w1.position.x = -0.19; b.add(w1);
@@ -107,6 +122,9 @@ for (const [bx, by, bz] of [[-38, 11, -20], [-6, 12.5, -22], [26, 10.5, -18], [4
   w2.rotation.z = -0.5; w2.position.x = 0.19; b.add(w2);
   b.position.set(bx, by, bz); b.userData.bx = bx; b.userData.by = by; scene.add(b); birds.push(b);
 }
+// FEEL FIX 2026-11-30: panchhi har set me (field + house + meter).
+// (44,12,-24) frame ke kinare par ek kaali line jaisa dikhta tha — andar kar diya.
+for (const p of [[-38, 11, -20], [-6, 12.5, -22], [26, 10.5, -18], [36, 12, -24], [-20, 9.5, -15], [12, 13, -26], [-14, 10, -16], [28, 10, -14], [38, 11.5, -18], [-38, 10.5, -16], [-26, 12, -20], [20, 9, -12]]) birdAt(...p);
 
 // ---------- ENV: light = time ----------
 const SET_CENTER = { field: [0, 0, 0], house: [32, 0, 0], meter: [-32, 0, 0] };
@@ -172,6 +190,10 @@ let hookBoard, rentBoard, finalBoard, pmkusumBoard;
 let leasePaper, leasePaperHome, leasePaperHeld;
 let cashGroup, cashStackTable;
 let installSpan = SPANS.install, meterSpan = SPANS.meter, envSpan = SPANS.envelopes;
+const swayGrass = [];   // grass tufts that sway in the wind (background life)
+const trees = [];       // horizon + field-edge trees (sway)
+const clothMeshes = []; // laundry cloths that flutter
+let doorLight;          // warm doorway light (flickers subtly)
 
 // ---------- BOARDS ----------
 // Text auto-fits the canvas: "DISCOM SE POOCHHO" at 54px overflowed 512px
@@ -309,33 +331,59 @@ async function buildWorld() {
       g.position.set(gx, 0, gz);
       g.rotation.y = Math.random() * Math.PI * 2;
       g.scale.setScalar(0.6 + Math.random() * 0.5);
+      g.userData.ph = Math.random() * 6.28; swayGrass.push(g);
       fieldGroup.add(g);
     }
   }
   const rockS = await loadModel('rockSmall', 'assets/models/rock-small.glb');
+  // FEEL FIX 2026-11-30: rock GLB terracotta pyramid + hari top jaisa lagta tha —
+  // material neutral grey karo, aur chauda-chapta rakho (pyramid read khatm).
+  const neutralRock = (m) => { if (m) m.traverse((o) => { if (o.isMesh) o.material = std({ color: 0x8a8078, roughness: 1 }); }); };
+  neutralRock(rockS);
   if (rockS) for (const [x, z] of [[-11, 3.5], [10.5, 2.0], [-9, -24], [11, -18], [-3.5, 5.2], [4.2, 6.0]]) {
-    const r = rockS.clone(); r.position.set(x, 0, z); r.rotation.y = Math.random() * 3; fieldGroup.add(r);
+    const r = rockS.clone(); r.position.set(x, 0, z); r.rotation.y = Math.random() * 3; r.scale.set(1.6, 1.0, 1.6); fieldGroup.add(r);
   }
-  // foreground tufts — the wide shot's bottom half was empty dirt
+  // foreground tufts — the wide shot's bottom half was empty dirt.
+  // FEEL FIX 2026-11-30 (round 2): the z 6.0–7.4 band fell BELOW the wide
+  // frame (camera looks down ~3°) — invisible. The visible bottom band is
+  // z 4.4–5.3, x 1.0–3.0 (near the camera axis). Walk cameras sit at z ~5 but
+  // look down past these tufts — they stay out of the walk frames.
   if (grassModel) {
-    for (const [gx, gz, gs] of [[-3.2, 5.0, 1.0], [3.4, 4.6, 0.9], [-4.5, 6.0, 1.1], [2.8, 6.2, 0.8], [-2.6, 3.4, 0.9], [4.2, 3.2, 1.0]]) {
-      const g = grassModel.clone(); g.position.set(gx, 0, gz); g.rotation.y = Math.random() * Math.PI * 2; g.scale.setScalar(gs); fieldGroup.add(g);
+    for (const [gx, gz, gs] of [[1.2, 4.6, 2.2], [1.8, 5.0, 2.4], [2.4, 4.5, 2.0], [2.8, 5.2, 2.1], [1.5, 5.3, 2.0], [2.6, 4.8, 2.2]]) {
+      const g = grassModel.clone(); g.position.set(gx, 0, gz); g.rotation.y = Math.random() * Math.PI * 2; g.scale.setScalar(gs); g.userData.ph = Math.random() * 6.28; swayGrass.push(g); fieldGroup.add(g);
     }
   }
+  if (rockS) { const r = rockS.clone(); r.position.set(2.0, 0, 5.1); r.rotation.y = 0.7; r.scale.set(1.8, 1.1, 1.8); fieldGroup.add(r); }
   // payoff-wide foreground (fix 2026-11-30, round 2): s16a / fFinal bottom
   // third was bare dirt. The visible ground band is NARROW (fov 52, camera
   // looks down ~5°): x 1.4..3.3, z -1.6..-0.8 — closer falls below the frame,
   // further is behind the hero. OFF the path (x ±0.9), clear of hero/board.
+  // FEEL FIX 2026-11-30: scale 2x — purane tuft frame me dikhte hi nahi the.
   if (grassModel) {
-    for (const [gx, gz, gs] of [[1.8, -1.4, 1.2], [2.2, -1.0, 1.3], [2.9, -1.2, 1.2], [3.2, -1.5, 1.1], [1.5, -1.6, 1.0]]) {
-      const g = grassModel.clone(); g.position.set(gx, 0, gz); g.rotation.y = Math.random() * Math.PI * 2; g.scale.setScalar(gs); fieldGroup.add(g);
+    for (const [gx, gz, gs] of [[1.8, -1.4, 2.2], [2.2, -1.0, 2.4], [2.9, -1.2, 2.2], [3.2, -1.5, 2.0], [1.5, -1.6, 2.0], [2.5, -0.8, 2.3]]) {
+      const g = grassModel.clone(); g.position.set(gx, 0, gz); g.rotation.y = Math.random() * Math.PI * 2; g.scale.setScalar(gs); g.userData.ph = Math.random() * 6.28; swayGrass.push(g); fieldGroup.add(g);
     }
   }
   if (rockS) for (const [rx, rz, rr] of [[2.5, -1.4, 0.7], [1.6, -0.9, 1.9]]) {
-    const r = rockS.clone(); r.position.set(rx, 0, rz); r.rotation.y = rr; fieldGroup.add(r);
+    const r = rockS.clone(); r.position.set(rx, 0, rz); r.rotation.y = rr; r.scale.set(1.8, 1.1, 1.8); fieldGroup.add(r);
   }
   const rockL = await loadModel('rockLarge', 'assets/models/rock-large.glb');
-  if (rockL) { const r = rockL.clone(); r.position.set(10, 0, -8); r.rotation.y = 1.2; fieldGroup.add(r); }
+  neutralRock(rockL);
+  if (rockL) { const r = rockL.clone(); r.position.set(10, 0, -8); r.rotation.y = 1.2; r.scale.set(1.2, 0.8, 1.2); fieldGroup.add(r); }
+
+  // FEEL FIX 2026-11-30: horizon tree line — khaali aasmaan + seedhi horizon
+  // line todne ke liye. Ped pahadon ke SAAMNE (z -44..-48) khade hain, taaki
+  // base mitti me ho (pahad ke andar dabna nahi). Fog se soft depth milti hai.
+  const treeModel = await loadModel('tree', 'assets/models/tree.glb');
+  if (treeModel) {
+    for (const [tx, tz, ts] of [[-55, -46, 3], [-44, -48, 3.5], [-33, -45, 2.8], [-22, -47, 3.2], [-11, -46, 3], [0, -48, 3.4], [11, -45, 3], [22, -47, 2.8], [33, -46, 3.2], [44, -48, 3], [55, -46, 3.5], [-14, -44, 2.6], [14, -44, 2.6]]) {
+      const t = treeModel.clone(); t.position.set(tx, 0, tz); t.rotation.y = Math.random() * Math.PI * 2; t.scale.setScalar(ts); t.userData.ph = Math.random() * 6.28; fieldGroup.add(t); trees.push(t);
+    }
+    // field-edge mid-ground trees — panels/board/path se door, frame ke kinare
+    for (const [tx, tz, ts] of [[-13.5, -24, 2.2], [13.5, -26, 2.4]]) {
+      const t = treeModel.clone(); t.position.set(tx, 0, tz); t.rotation.y = Math.random() * Math.PI * 2; t.scale.setScalar(ts); t.userData.ph = Math.random() * 6.28; fieldGroup.add(t); trees.push(t);
+    }
+  }
 
   // ---------- BOARDS (field) — one post pair, three faces, toggled per shot ----------
   // Board z=-3.2: IN FRONT of the first panel row's front edge (-4.2) — the
@@ -357,13 +405,27 @@ async function buildWorld() {
   }
   const roof = shadowed(box(9.6, 0.16, 1.2, std({ color: 0xb06a48, roughness: 0.85 })));
   roof.position.set(HX, 3.15, -2.9); roof.rotation.z = 0.04; houseGroup.add(roof); // thin terracotta cap ON the wall only — no overhang into the courtyard, so no dark ceiling slab in the house shots
-  // doorway — dark + warm glow + point light (ghar ki roshni)
+  // doorway — wooden door + warm light spilling from its edge (ghar ki roshni).
+  // FEEL FIX 2026-11-30: the old flat yellow glow plane read as a BLANK YELLOW
+  // BOARD in s07a/s10a. Ab asal lakdi ka darwaza hai — panel strips + handle +
+  // saamne ka frame + kinare se roshni ki lakeer.
   const doorDark = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.95), std({ color: 0x1e140c, roughness: 1 }));
   doorDark.position.set(HX + 1.8, 0.98, -2.33); houseGroup.add(doorDark);
-  const doorGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 1.85),
-    std({ color: 0x2a1a08, emissive: 0xff9c2e, emissiveIntensity: 0.9, roughness: 1 }));
-  doorGlow.position.set(HX + 1.8, 0.98, -2.30); houseGroup.add(doorGlow);
-  const doorLight = new THREE.PointLight(0xff9c2e, 3, 5, 1.5);
+  const doorPanel = shadowed(box(0.9, 1.9, 0.05, woodMat)); doorPanel.position.set(HX + 1.8, 0.98, -2.30); houseGroup.add(doorPanel);
+  for (const py of [0.55, 1.4]) {
+    const strip = box(0.8, 0.06, 0.04, std({ color: 0x6a4a28, roughness: 0.85 }));
+    strip.position.set(HX + 1.8, py, -2.26); houseGroup.add(strip);
+  }
+  const doorGap = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 1.85),
+    std({ color: 0x2a1a08, emissive: 0xff9c2e, emissiveIntensity: 1.4, roughness: 1 }));
+  doorGap.position.set(HX + 1.32, 0.98, -2.26); houseGroup.add(doorGap);
+  for (const px of [HX + 1.28, HX + 2.32]) {
+    const post = shadowed(box(0.09, 2.0, 0.07, woodMat)); post.position.set(px, 1.0, -2.27); houseGroup.add(post);
+  }
+  const lintel = shadowed(box(1.14, 0.09, 0.07, woodMat)); lintel.position.set(HX + 1.8, 2.02, -2.27); houseGroup.add(lintel);
+  const handle = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), std({ color: 0xc8a84a, metalness: 0.8, roughness: 0.3 }));
+  handle.position.set(HX + 2.08, 1.0, -2.24); houseGroup.add(handle);
+  doorLight = new THREE.PointLight(0xff9c2e, 3, 5, 1.5);
   doorLight.position.set(HX + 1.8, 1.3, -1.9); houseGroup.add(doorLight);
   // soft warm light under the roof — lifts the roof underside so it reads as
   // terracotta, not a dark ceiling slab, in the house medium shots
@@ -383,6 +445,13 @@ async function buildWorld() {
     std({ map: winGlassTex, emissive: 0xffc85a, emissiveIntensity: 0.35, emissiveMap: winGlassTex, roughness: 0.4 }));
   winGlass.position.set(HX - 0.8, 1.6, -2.30); houseGroup.add(winGlass); // in FRONT of the solid frame box (-2.36), else the wood hides it
   const winFrame = shadowed(box(0.85, 1.05, 0.06, woodMat)); winFrame.position.set(HX - 0.8, 1.6, -2.36); houseGroup.add(winFrame);
+  // FEEL FIX 2026-11-30: 3D mullion bars + sill + flower pot — khidki khidki
+  // lage, blank board nahi (painted mullions emissive me dhul jaate the).
+  const winBarV = box(0.05, 0.9, 0.04, woodMat); winBarV.position.set(HX - 0.8, 1.6, -2.27); houseGroup.add(winBarV);
+  const winBarH = box(0.7, 0.05, 0.04, woodMat); winBarH.position.set(HX - 0.8, 1.6, -2.27); houseGroup.add(winBarH);
+  const winSill = shadowed(box(0.85, 0.06, 0.14, woodMat)); winSill.position.set(HX - 0.8, 1.12, -2.26); houseGroup.add(winSill);
+  const winPot = shadowed(cyl(0.07, 0.05, 0.12, std({ color: 0xb06a48, roughness: 0.9 }), 10)); winPot.position.set(HX - 0.55, 1.21, -2.26); houseGroup.add(winPot);
+  const winFlower = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), std({ color: 0x4a7a3a, roughness: 1 })); winFlower.position.set(HX - 0.55, 1.3, -2.26); houseGroup.add(winFlower);
   // calendar — 3 pages (months passing, L10); wall-mounted
   const calTex = (month, big) => canvasTex(256, 320, (g, w, h) => {
     g.fillStyle = '#f5efdc'; g.fillRect(0, 0, w, h);
@@ -469,7 +538,7 @@ async function buildWorld() {
   houseGroup.add(strut(new THREE.Vector3(HX + 3.6, 1.95, 2.6), new THREE.Vector3(HX + 3.6, 1.95, -0.6), 0.012, lineMat));
   for (const [cz, col] of [[1.8, 0xe8641c], [0.9, 0x4f7fb8], [0.0, 0xf2e2c8]]) {
     const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.55, 0.7), std({ color: col, roughness: 0.95, side: THREE.DoubleSide }));
-    cloth.position.set(HX + 3.6, 1.6, cz); cloth.castShadow = true; houseGroup.add(cloth);
+    cloth.position.set(HX + 3.6, 1.6, cz); cloth.castShadow = true; cloth.userData.ph = Math.random() * 6.28; clothMeshes.push(cloth); houseGroup.add(cloth);
   }
   // baskets (real GLB) — courtyard storage
   const basketModel = await loadModel('basket', 'assets/models/basket.glb');
@@ -478,6 +547,23 @@ async function buildWorld() {
       const b = basketModel.clone(); b.position.set(x, 0.06, z); houseGroup.add(b);
     }
   }
+  // FEEL FIX 2026-11-30: courtyard foreground — mitti ke ghade + deewar ki
+  // tasveer; khaali pathar ka farsh aur khaali plaster deewar bharo.
+  const potMat = std({ color: 0xa8542f, roughness: 0.9 });
+  const leafMat = std({ color: 0x4a7a3a, roughness: 1 });
+  for (const [px, pz] of [[HX - 2.8, 2.0], [HX + 2.8, 2.0]]) {
+    const p = shadowed(cyl(0.16, 0.11, 0.32, potMat, 12)); p.position.set(px, 0.16, pz); houseGroup.add(p);
+    const pl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), leafMat); pl.position.set(px, 0.36, pz); houseGroup.add(pl);
+  }
+  const picTex = canvasTex(256, 192, (g, w, h) => {
+    g.fillStyle = '#7ab8e0'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f2e2a8'; g.beginPath(); g.arc(200, 40, 24, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#4a7a3a'; g.beginPath(); g.moveTo(0, h); g.lineTo(80, 90); g.lineTo(170, h); g.closePath(); g.fill();
+    g.fillStyle = '#3a6a2a'; g.beginPath(); g.moveTo(90, h); g.lineTo(180, 110); g.lineTo(256, h); g.closePath(); g.fill();
+  });
+  const picFrame = shadowed(box(0.78, 0.58, 0.04, woodMat)); picFrame.position.set(HX + 0.6, 2.35, -2.35); houseGroup.add(picFrame);
+  const pic = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.5), std({ map: picTex, roughness: 0.9 }));
+  pic.position.set(HX + 0.6, 2.35, -2.32); houseGroup.add(pic);
 
   // ================= METER / SUBSTATION (-32) =================
   const MX = -32;
@@ -526,10 +612,11 @@ async function buildWorld() {
       const g = grassModel.clone();
       g.position.set(MX - 4 + Math.random() * 8, 0, 1.5 + Math.random() * 2.5);
       g.rotation.y = Math.random() * Math.PI * 2; g.scale.setScalar(0.6 + Math.random() * 0.4);
+      g.userData.ph = Math.random() * 6.28; swayGrass.push(g);
       meterGroup.add(g);
     }
   }
-  if (rockS) { const r = rockS.clone(); r.position.set(MX + 4.5, 0, 1.8); meterGroup.add(r); }
+  if (rockS) { const r = rockS.clone(); r.position.set(MX + 4.5, 0, 1.8); r.scale.set(1.6, 1.0, 1.6); meterGroup.add(r); }
 }
 
 // ---------- METER DIAL (canvas, redrawn per frame while the meter is on screen) ----------
@@ -557,7 +644,7 @@ cardGeo.translate(0, CARD_M / 2 - CARD_M * 0.025, 0);
 const blobTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62);
-  gr.addColorStop(0, 'rgba(14,9,20,0.62)'); gr.addColorStop(1, 'rgba(14,9,20,0)');
+  gr.addColorStop(0, 'rgba(52,30,12,0.55)'); gr.addColorStop(1, 'rgba(52,30,12,0)'); // FEEL FIX 2026-11-30: warm brown — purple blob golden hour me NEELI chhaya lagti thi
   g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
   return new THREE.CanvasTexture(c);
 })();
@@ -632,6 +719,12 @@ window.renderFrame = (f) => {
     b.position.x = b.userData.bx + Math.sin(f * 0.003 + i * 2.1) * 0.8;
     b.position.y = b.userData.by + Math.sin(f * 0.005 + i * 1.7) * 0.25;
   });
+  // FEEL FIX 2026-11-30: background life — ghaas + ped hawa me, kapde
+  // phadphadate, darwaze ki roshni halki si jhapakti.
+  swayGrass.forEach((g) => { g.rotation.z = Math.sin(f * 0.03 + g.userData.ph) * 0.05; });
+  trees.forEach((t) => { t.rotation.z = Math.sin(f * 0.02 + t.userData.ph) * 0.012; });
+  clothMeshes.forEach((c) => { c.rotation.y = Math.sin(f * 0.05 + c.userData.ph) * 0.12; });
+  if (doorLight) doorLight.intensity = 3 + Math.sin(f * 0.08) * 0.4;
   ALL_CARDS.forEach((c) => c.hide());
   const cp = cam.pos;
   // one set visible at a time — no set leak (LAYOUT LOCK)
