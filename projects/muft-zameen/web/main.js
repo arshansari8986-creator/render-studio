@@ -164,13 +164,14 @@ function mkGlint(x, y, z, s = 0.5) {
   const sp = new THREE.Sprite(m); sp.position.set(x, y, z); sp.scale.setScalar(s); scene.add(sp); return sp;
 }
 const sunGlow = mkGlint(-13, 6.5, -26.5, 4.5); sunGlow.material.opacity = 0; // no star-sparkle — disc hi suraj hai
-const cloudMat = new THREE.SpriteMaterial({ map: FX.puffTexture([[0, 'rgba(255,255,255,0.9)'], [1, 'rgba(255,255,255,0)']]), transparent: true, opacity: 0.8, depthWrite: false, fog: false });
+const cloudMat = new THREE.SpriteMaterial({ map: FX.puffTexture([[0, 'rgba(255,255,255,0.9)'], [1, 'rgba(255,255,255,0)']]), transparent: true, opacity: 0.95, depthWrite: false, fog: false });
 cloudMat.color.set(0xfff2e0);
 const clouds = [];
 for (let i = 0; i < 9; i++) {
   const sp = new THREE.Sprite(cloudMat);
-  sp.position.set(-22 + i * 7.5, 7.2 + (i % 3) * 1.8 + (i >= 7 ? 2.5 : 0), -24);
-  sp.scale.set(7 + (i % 3) * 2.5, 2.6 + (i % 2) * 0.8, 1);
+  // V2 — baadal neeche (y 7.2→5.4) + bade/opaque: wide shots ka khaali aasmaan band bhare
+  sp.position.set(-22 + i * 7.5, 5.4 + (i % 3) * 1.4 + (i >= 7 ? 1.5 : 0), -24);
+  sp.scale.set(8 + (i % 3) * 3, 3.0 + (i % 2) * 0.9, 1);
   scene.add(sp); clouds.push(sp);
 }
 
@@ -202,6 +203,27 @@ const stoneMat = lam({ map: tex(stone(4), 1, 1), color: 0x9a8f7a });
   const st = shadowed(box(0.35, 0.25, 0.35, stoneMat));
   st.position.set(sx, 0.12, sz); scene.add(st);
 });
+// V2 — plot foreground detail (wide shots ka neeche ka khaali mitti band bhare):
+// CHHOTE chaudi ghaas ke tukde (0.9 — bade 1.4 wale flat green triangles lagte the) + neeche
+// patthar, camera ke saamne (z 0.6..3.5), kinaron par — taaki close-ups me chehre kabhi block
+// na hon. Sab flat/neeche hain, base zameen par (LAYOUT LOCK).
+[[-0.6, 1.6], [0.8, 2.2], [-1.4, 2.8], [1.8, 1.2], [-0.2, 3.2], [2.4, 2.6], [-1.0, 2.0], [0.2, 1.4], [1.4, 3.0], [-2.0, 2.2]].forEach(([gx, gz], i) => {
+  const gp = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), grassMat);
+  gp.rotation.x = -Math.PI / 2; gp.rotation.z = (i * 1.1) % 1.5 - 0.75; gp.position.set(gx, 0.02, gz);
+  gp.receiveShadow = true; scene.add(gp);
+});
+[[-0.9, 1.2], [1.2, 1.8], [-1.8, 2.4], [0.3, 2.8]].forEach(([sx, sz]) => {
+  const st = shadowed(box(0.3, 0.18, 0.3, stoneMat));
+  st.position.set(sx, 0.09, sz); scene.add(st);
+});
+// eenton ka chhota dher (baayein kinare) + balti (daayein kinare) — neeche, base zameen par
+const fgBrickMat = lam({ color: 0x9a5a44 });
+[[-2.6, 1.0, 0], [-2.6, 1.0, 0.14], [-2.45, 1.15, 0.07]].forEach(([bx, bz, by]) => {
+  const b = shadowed(box(0.42, 0.14, 0.2, fgBrickMat));
+  b.position.set(bx, 0.07 + by, bz); b.rotation.y = 0.1; scene.add(b);
+});
+const fgBucket = shadowed(cyl(0.16, 0.13, 0.32, lam({ color: 0x2a5a8a }), 10));
+fgBucket.position.set(2.4, 0.16, 0.8); scene.add(fgBucket);
 // plot ki seema — lakdi ke khunte + rassi (saamne ki taraf)
 const pegMat = lam({ color: 0x6d5136 });
 const pegA = shadowed(cyl(0.05, 0.06, 0.5, pegMat, 8)); pegA.position.set(-3.8, 0.25, -3.5); scene.add(pegA);
@@ -252,7 +274,7 @@ const shHandle = cyl(0.025, 0.025, 1.1, lam({ color: 0x6d5136 }), 6);
 shHandle.position.y = 0.55; shovel.add(shHandle);
 const shBlade = box(0.22, 0.3, 0.03, new THREE.MeshPhongMaterial({ color: 0x9aa2ab, shininess: 60 }));
 shBlade.position.y = 0.05; shovel.add(shBlade);
-shovel.position.set(2.1, 0.3, -1.95); shovel.rotation.z = 0.35; shovel.rotation.x = -0.2; scene.add(shovel);
+shovel.position.set(2.9, 0.3, -2.2); shovel.rotation.z = 0.15; shovel.rotation.x = -0.2; scene.add(shovel); // V2 — belcha reg board ke saamne se hataya (s17b me handle board ka border cross karta tha)
 // cement ke bore (2, ek ke upar ek)
 const cementMat = lam({ color: 0x8a8578 });
 const cb1 = shadowed(box(0.55, 0.32, 0.2, cementMat)); cb1.position.set(-1.0, 0.16, -0.6); cb1.rotation.y = 0.3; scene.add(cb1);
@@ -334,17 +356,16 @@ const digitalBoard = boardOnPosts(scene, 1.5, 0.85, (g, w, h) => {
 // upar/peeche dikhta hai. Neeche lagane se hero board dhak jata / Raju ke peeche chhup jata.
 const pakkaBoard = boardOnPosts(scene, 1.7, 1.0, (g, w, h) => {
   boardBase(g, w, h, '#f5c542');
-  g.fillStyle = '#f5c542'; g.font = 'bold 130px sans-serif'; g.fillText('GHAR PAKKA', w / 2, 235);
+  // V2 — font 130→112: 'GHAR PAKKA' board ke gold border se kata hua dikhta tha (G clipped)
+  g.fillStyle = '#f5c542'; g.font = 'bold 112px sans-serif'; g.fillText('GHAR PAKKA', w / 2, 235);
 }, 0.55, 2.45, -2.4, 0);
-// "STAMP DUTY ₹0" — plot front-left (-2.8, 1.05, 1.3), s14b/s17b camera ke PEECHE (z=1.3 > cam z 1.2)
-// isliye ECU kabhi block nahi karta; hero board ki sightlines se bhi door.
-// ⚠️ STORY AGENT: s17a camera (look (0.0,1.3,0.5)) ko ye board NAHI dikhta (28° off-axis).
-// s17a MUST re-aim: look → (-1.4, 1.2, 1.0) — tab Raju (0,1.0) + board dono frame me (10°/12° off-axis).
+// "STAMP DUTY ₹0" — V2: plot front (-1.6, 1.05, 1.3), Raju (0,1.0) ke paas — s17a me
+// dono ek saath frame me fit hote hain (pehle -2.8 par tha: board ya Raju, ek kata tha).
 const stampBoard = boardOnPosts(scene, 1.1, 0.7, (g, w, h) => {
   boardBase(g, w, h, '#f5c542');
   g.fillStyle = '#f5e9d0'; g.font = 'bold 56px sans-serif'; g.fillText('STAMP DUTY', w / 2, 130);
   g.fillStyle = '#f5c542'; g.font = 'bold 96px sans-serif'; g.fillText('₹0', w / 2, 250);
-}, -2.8, 1.05, 1.3, 0.1);
+}, -1.6, 1.05, 1.3, 0.1);
 // "REGISTRATION ₹0" — s17b ECU camera abhi s14b jaisi hai (look (-1.15,1.25,-2.4)) —
 // wahan sanction board hai, isliye registration back-line par dayein: (2.05,1.25,-3.0).
 // ⚠️ STORY AGENT: s17b MUST re-aim — pos x -1.15→2.05, look (-1.15,1.25,-2.4)→(2.05,1.25,-3.0).
@@ -562,12 +583,15 @@ const finBoardTex = textBoard(640, 420, (g, w, h) => {
   g.fillText('PLOT ₹0', w / 2, 360);
 });
 const finPostMat = lam({ color: 0x5a4632 });
-[-1.7, -0.5].forEach((px) => {
+const finPosts = [];
+// V2 — finBoard daayein (x -1.1→-0.8) taaki s01b/s18a/s21a me baayein kinare se kata na ho;
+// posts bhi saath chalte hain (board chhupe to posts bhi chhupenge — renderFrame dekho).
+[-1.4, -0.2].forEach((px) => {
   const p = shadowed(box(0.09, 1.9, 0.09, finPostMat));
-  p.position.set(px, 0.95, -0.9); finishedGroup.add(p);
+  p.position.set(px, 0.95, -0.9); finishedGroup.add(p); finPosts.push(p);
 });
 const finBoard = boardMesh(1.3, 0.9, finBoardTex);
-finBoard.position.set(-1.1, 1.25, -0.9); finBoard.rotation.y = 0.1;
+finBoard.position.set(-0.8, 1.25, -0.9); finBoard.rotation.y = 0.1;
 finBoard.receiveShadow = true; finishedGroup.add(finBoard);
 
 // ---------- ROOM — kiraye ka ek kamra (s02/s03/s05), group at (14,0,0) ----------
@@ -717,7 +741,7 @@ function sTree(x, z, s = 1) {
   g.add(fol); g.position.set(x, 0, z); streetGroup.add(g);
   treeG.push(fol); return g;
 }
-sTree(-7, -2.5, 1.0); sTree(7.2, -3.0, 1.1); sTree(-7.5, 2.8, 0.9);
+sTree(-7, -2.5, 1.0); sTree(8.8, -5.5, 1.0); sTree(-7.5, 2.8, 0.9); // V2 — gate wala ped (7.2,-3.0) gate sign ko dhakta tha → purab-uttar hata diya
 // door ki pahadiyan (local z=-12 → world z=-12, sky plane se aage)
 [[-6, -12], [0, -13], [6, -12]].forEach(([hx, hz]) => {
   const hill = new THREE.Mesh(new THREE.SphereGeometry(9, 12, 8), hillMat);
@@ -760,7 +784,7 @@ const stSand = shadowed(new THREE.Mesh(new THREE.ConeGeometry(0.5, 0.4, 12), lam
 stSand.position.set(-0.6, 0.2, -1.9); streetGroup.add(stSand);
 // NOTICE BOARD — "19 NOVEMBER • 15 LAKH MUFT PLOT" (s06) — anchor EXACT local (-1.15,1.25,-2.4).
 // s06b camera look local (-1.3,1.4,-2.0): board dead-centre.
-boardOnPosts(streetGroup, 1.6, 1.05, (g, w, h) => {
+const noticeBoard = boardOnPosts(streetGroup, 1.6, 1.05, (g, w, h) => {
   boardBase(g, w, h, '#f5c542');
   g.fillStyle = '#f5c542'; g.font = 'bold 84px sans-serif'; g.fillText('19 NOVEMBER', w / 2, 170);
   g.fillStyle = '#f5e9d0'; g.font = 'bold 58px sans-serif'; g.fillText('15 LAKH MUFT PLOT', w / 2, 290);
@@ -768,7 +792,7 @@ boardOnPosts(streetGroup, 1.6, 1.05, (g, w, h) => {
 // ANNOUNCEMENT BOARD — "15 LAKH MUFT PLOT" (gold, s07) — notice board ke dayein.
 // ⚠️ STORY AGENT: s07a abhi local (-1.15,1.35,-2.4) par aim karta hai (notice board) —
 // gold board (0.75,...) frame se bahar hai. s07a MUST re-aim: pos/look x -29.15→-27.25 (world).
-boardOnPosts(streetGroup, 1.5, 1.0, (g, w, h) => {
+const announceBoard = boardOnPosts(streetGroup, 1.5, 1.0, (g, w, h) => {
   boardBase(g, w, h, '#f5c542');
   g.fillStyle = '#f5c542'; g.font = 'bold 120px sans-serif'; g.fillText('15 LAKH', w / 2, 200);
   g.fillStyle = '#f5e9d0'; g.font = 'bold 84px sans-serif'; g.fillText('MUFT PLOT', w / 2, 330);
@@ -776,7 +800,7 @@ boardOnPosts(streetGroup, 1.5, 1.0, (g, w, h) => {
 // PMAY-G BOARD — "PMAY-G • BHOOMIHEEN PEHLE" (s20b) — notice board ke bayein.
 // ⚠️ STORY AGENT: s20b abhi local (-1.15,1.3,-2.4) par aim karta hai — PMAY-G board (-2.95,...)
 // frame se bahar hai. s20b MUST re-aim: pos/look x -29.15→-30.95 (world).
-boardOnPosts(streetGroup, 1.5, 0.9, (g, w, h) => {
+const pmayBoard = boardOnPosts(streetGroup, 1.5, 0.9, (g, w, h) => {
   boardBase(g, w, h, '#f5c542');
   g.fillStyle = '#f5c542'; g.font = 'bold 100px sans-serif'; g.fillText('PMAY-G', w / 2, 190);
   g.fillStyle = '#f5e9d0'; g.font = 'bold 52px sans-serif'; g.fillText('BHOOMIHEEN PEHLE', w / 2, 300);
@@ -796,6 +820,19 @@ const gateTex = textBoard(720, 340, (g, w, h) => {
 const gateBeam = shadowed(box(0.3, 0.25, 2.9, lam({ color: 0x5a4632 }))); gateBeam.position.set(6.8, 2.2, -3.6); streetGroup.add(gateBeam);
 const gateBoardA = boardMesh(2.4, 0.85, gateTex); gateBoardA.position.set(6.78, 2.95, -3.6); gateBoardA.rotation.y = Math.PI / 2; gateBoardA.receiveShadow = true; streetGroup.add(gateBoardA);
 const gateBoardB = boardMesh(2.4, 0.85, gateTex); gateBoardB.position.set(6.82, 2.95, -3.6); gateBoardB.rotation.y = -Math.PI / 2; gateBoardB.receiveShadow = true; streetGroup.add(gateBoardB);
+// V2 — gali foreground detail (wide shots ka neeche ka khaali mitti band bhare):
+// CHHOTE chaudi ghaas ke tukde (0.9) + neeche patthar, lane ke dono kinaron par
+// (local z -4.1..-3.8 aur -2.4..-1.8). Sab flat/neeche — chalne walon aur board ki
+// sightlines ko kabhi block nahi karte.
+[[-3, -3.9], [0, -4.1], [3, -3.8], [-2, -2.2], [1.5, -1.8], [4, -2.4], [-4.5, -4.5], [1.5, -4.0], [-0.5, -2.0], [5, -1.5]].forEach(([gx, gz], i) => {
+  const gp = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), grassMat);
+  gp.rotation.x = -Math.PI / 2; gp.rotation.z = (i * 1.1) % 1.5 - 0.75; gp.position.set(gx, 0.02, gz);
+  gp.receiveShadow = true; streetGroup.add(gp);
+});
+[[-4.5, -4.2], [4.5, -4.0], [-1, -1.5], [3.5, -1.2]].forEach(([sx, sz]) => {
+  const st = shadowed(box(0.3, 0.18, 0.3, stoneMat));
+  st.position.set(sx, 0.09, sz); streetGroup.add(st);
+});
 
 // ---------- TEMPO — simple box-van (s03b background) ----------
 // Parked home local (-5.5, 0, -4.3) — lane ke uttar kinare. CAST-driven:
@@ -918,6 +955,32 @@ window.renderFrame = (f) => {
   finishedGroup.visible = isFinished;
   buildGroup.visible = set === 'plot' && !isFinished;
   plotBoardGroup.visible = set === 'plot' && !isFinished;
+  // V2 — per-shot board visibility: sirf us shot ka HERO board dikhe, baaki sab chhupe.
+  // V1 me plot ke 6 boards + gali ke 3 boards ek saath dikhte the — wide shots me kate/
+  // occluded boards (post/sar ke peeche) hi dikhte the. Har shot ka hero board:
+  const showPlot = { s12a: ['hero'], s14b: ['sanction'], s16a: ['digital'], s16b: ['pakka'], s17a: ['stamp'], s17b: ['reg'] }[shot.id] || [];
+  heroBoard.visible = showPlot.includes('hero');
+  boardPosts.forEach((p) => { p.visible = showPlot.includes('hero'); });
+  sanctionBoard.visible = showPlot.includes('sanction');
+  digitalBoard.visible = showPlot.includes('digital');
+  pakkaBoard.visible = showPlot.includes('pakka');
+  stampBoard.visible = showPlot.includes('stamp');
+  regBoard.visible = showPlot.includes('reg');
+  // finBoard (pakka ghar wala) — sirf uske hero shots me; s01c/s01d/s18b/s21b close-ups me chhupa
+  // (nahi to board ka kinara frame ke kinare par kata hua dikhta).
+  const showFin = ['s01a', 's01b', 's18a', 's21a', 's22'].includes(shot.id);
+  finBoard.visible = showFin;
+  finPosts.forEach((p) => { p.visible = showFin; });
+  // gali ke boards: sirf us shot ka hero board (s19a/b me koi wall board nahi — gate hi hero hai)
+  const showStreet = { s06a: ['notice'], s06b: ['notice'], s07a: ['announce'], s07b: ['notice'], s20b: ['pmay'] }[shot.id] || [];
+  noticeBoard.visible = showStreet.includes('notice');
+  announceBoard.visible = showStreet.includes('announce');
+  pmayBoard.visible = showStreet.includes('pmay');
+  // office eligBoard: s08a me chhupa (board kata tha), s08b me dikhe (poora readable tha)
+  eligBoard.visible = shot.id === 's08b';
+  // V2 — PANCHAYAT poster: s08b close-up me baayein kinare par kata hua dikhta tha → chhupao
+  // (office ki pehchan s08a me poori dikhti hai); baaki office shots me dikhe.
+  offPoster.visible = shot.id !== 's08b';
   roomGroup.visible = set === 'room';
   streetGroup.visible = set === 'street';
   officeGroup.visible = set === 'office';
