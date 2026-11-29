@@ -86,38 +86,49 @@ export const FLASH = {};
 // Board ECU shots (s14b, s17b) aim at the plot hero-board position — VERIFY against SETS.md.
 export const CAMS = {
   // b1 hook — finished house + board + Raju (morning)
-  s01a: [[1.5, 2.0, 7.0], [-0.3, 1.4, -1.8], 54, 0, [1.4, 1.95, 6.6], [-0.3, 1.4, -1.8], 52, 0],
-  s01b: [[2.2, 1.8, 5.0], [0.7, 1.2, -1.0], 48, 0, [2.1, 1.75, 4.7], [0.7, 1.15, -0.6], 46, 0],
+  // V2 — s01a/s22 hook+loop wide: camera neeche+paas, look neeche (aasmaan/mitti band kam ho)
+  s01a: [[1.5, 1.85, 5.8], [-0.3, 1.05, -1.8], 52, 0, [1.45, 1.8, 5.5], [-0.3, 1.05, -1.8], 50, 0],
+  s01b: [[2.2, 1.8, 5.8], [0.0, 1.2, -1.0], 48, 0, [2.1, 1.75, 5.5], [0.0, 1.15, -0.6], 46, 0],
   s01c: [[0.9, 2.8, 4.1], [0.9, 2.78, 0.3], 40, 0, [0.9, 2.8, 4.0], [0.9, 2.78, 0.3], 40, 0],
   s01d: [[1.6, 0.7, 4.6], [0.6, 1.6, -2.6], 50, 0, [1.5, 0.75, 4.3], [0.6, 1.6, -2.6], 46, 0],
   // b2 struggle — room (day)
   s02a: [[14.2, 1.6, 6.0], [14.8, 1.6, -0.5], 56, 0, [14.2, 1.6, 5.8], [14.8, 1.6, -0.5], 56, 0],
   s02b: [[12.8, 2.8, 2.4], [12.8, 2.78, -0.8], 40, 0, [12.8, 2.8, 2.3], [12.8, 2.78, -0.8], 40, 0],
   // b2 struggle — street (day)
-  s03a: [[-27.0, 2.0, -6.5], [-28.0, 1.4, -3.5], 52, 0, [-27.5, 2.0, -6.0], [-28.0, 1.4, -3.5], 50, 0],
+  // V2 — s03a gaon wide: camera peeche+upar, look neeche (mitti/aasmaan band kam ho).
+  // NOTE: tracking (camera purab) NAHI — chai stall (world -25.5,-2.0) Raju ko block karta hai.
+  // Raju shot ke ant me frame se bahar chalta hai (V1 jaisa walk-out, agla shot cut karta hai).
+  s03a: [[-27.0, 2.1, -6.8], [-28.0, 1.15, -3.5], 54, 0, [-27.5, 2.0, -6.3], [-28.0, 1.1, -3.5], 52, 0],
   s03b: [[-20.0, 2.5, 0.0], [-28.0, 1.2, -3.5], 52, 0, [-21.0, 2.4, -0.5], [-28.5, 1.2, -3.5], 50, 0],
-  s04: [[-25.5, 1.7, 3.0], [-27.0, 1.0, -1.0], 52, 0, [-25.8, 1.65, 2.7], [-27.0, 1.0, -1.0], 50, 0],
-  s05a: [[-22.5, 1.7, 2.5], [-24.5, 1.3, -2.0], 50, 0, [-22.8, 1.65, 2.2], [-24.5, 1.3, -2.0], 48, 0],
+  s04: [[-25.7, 1.6, 2.6], [-27.0, 0.9, -1.0], 50, 0, [-26.0, 1.55, 2.4], [-27.0, 0.85, -1.0], 48, 0],
+  // V2 — s05a chaupal: camera neeche, look neeche (mitti band kam ho)
+  s05a: [[-22.6, 1.6, 2.1], [-24.5, 1.05, -2.0], 48, 0, [-22.8, 1.55, 1.9], [-24.5, 1.0, -2.0], 48, 0],
   s05b: [[-24.5, 2.8, 2.3], [-24.5, 2.78, -1.5], 40, 0, [-24.5, 2.8, 2.2], [-24.5, 2.78, -1.5], 40, 0],
   // b3 pivot — street notice board + office (day)
-  s06a: [[-26.0, 2.0, 3.5], [-28.5, 1.4, -2.0], 54, 0, [-26.5, 1.9, 2.8], [-28.8, 1.35, -2.2], 50, 0],
+  // V2 — s06a: camera pos0 z 3.5→2.7 (camera south house ke ANDAR start hoti thi — start frame me
+  // neeche aadha frame dark band tha, Raju ka shareer chhupa tha); Raju board ke daayein kinare
+  // tak chalta hai (board ke saamne se nahi guzarta — board kabhi occlude nahi hota)
+  s06a: [[-26.0, 2.0, 2.7], [-28.5, 1.4, -2.0], 52, 0, [-26.5, 1.9, 2.8], [-28.8, 1.35, -2.2], 50, 0],
   s06b: [[-27.6, 1.7, 2.0], [-29.3, 1.4, -2.0], 48, 0, [-27.8, 1.65, 1.7], [-29.3, 1.4, -2.0], 46, 0],
   s06c: [[-29.5, 2.8, 2.9], [-29.5, 2.78, -1.0], 40, 0, [-29.5, 2.8, 2.8], [-29.5, 2.78, -1.0], 40, 0],
-  s07a: [[-27.25, 1.6, 1.8], [-27.25, 1.35, -2.4], 44, 0, [-27.25, 1.55, 0.8], [-27.25, 1.3, -2.4], 40, 0],
+  // V2 — s07a gold board: camera peeche (board frame se bada nahi) + fov upar
+  s07a: [[-27.25, 1.6, 2.6], [-27.25, 1.35, -2.4], 46, 0, [-27.25, 1.55, 1.8], [-27.25, 1.3, -2.4], 42, 0],
   s07b: [[-27.5, 1.7, 2.5], [-29.0, 1.3, -1.8], 50, 0, [-27.8, 1.65, 2.2], [-29.0, 1.3, -1.8], 48, 0],
   s08a: [[30.0, 1.7, 3.5], [27.7, 1.3, -0.5], 54, 0, [29.8, 1.65, 3.2], [27.7, 1.3, -0.5], 52, 0],
   s08b: [[28.0, 2.6, 5.8], [28.0, 2.2, -0.8], 50, 0, [28.0, 2.6, 5.6], [28.0, 2.2, -0.8], 50, 0],
   // b4 doubt — street (day)
   s09a: [[-24.5, 1.7, 3.5], [-28.0, 1.3, 0.0], 54, 0, [-24.8, 1.65, 3.2], [-28.0, 1.3, 0.0], 52, 0],
   s09b: [[-27.5, 3.1, 3.9], [-27.5, 3.05, 0.0], 40, 0, [-27.5, 3.1, 3.8], [-27.5, 3.05, 0.0], 40, 0],
-  s10a: [[-25.5, 1.7, 3.5], [-27.8, 1.3, -0.5], 52, 0, [-25.8, 1.65, 3.2], [-27.8, 1.3, -0.5], 50, 0],
+  s10a: [[-25.5, 1.7, 2.7], [-27.8, 1.3, -0.5], 52, 0, [-25.8, 1.65, 3.2], [-27.8, 1.3, -0.5], 50, 0], // V2 — pos0 z 3.5→2.7 (camera south house ke andar start hoti thi)
   s10b: [[-28.5, 3.5, 3.9], [-28.5, 2.78, 0.0], 40, 0, [-28.5, 3.5, 3.8], [-28.5, 2.78, 0.0], 40, 0],
   // b5 refusal + habit — plot (evening)
-  s11a: [[2.2, 1.8, 5.2], [0.0, 1.2, -0.5], 52, 0, [2.0, 1.75, 4.8], [0.0, 1.2, -0.5], 50, 0],
+  // V2 — s11a: camera peeche (gaonwala ka chehra frame me poora aaye) + look daayein
+  s11a: [[2.1, 1.75, 5.2], [0.4, 1.0, -0.5], 52, 0, [2.0, 1.7, 4.9], [0.4, 1.0, -0.5], 50, 0],
   s11b: [[2.0, 1.7, 4.5], [0.5, 1.2, -0.5], 50, 0, [1.8, 1.65, 4.2], [0.5, 1.2, -0.5], 48, 0],
   s12a: [[1.5, 1.8, 6.0], [0.1, 1.1, -1.5], 54, 0, [1.3, 1.75, 5.5], [0.1, 1.1, -1.5], 52, 0],
   s12b: [[1.8, 2.0, 2.2], [0.9, 1.5, -0.5], 42, 0, [1.75, 2.0, 2.1], [0.9, 1.5, -0.5], 42, 0],
-  s13a: [[2.5, 1.8, 4.5], [0.8, 1.2, 0.0], 50, 0, [2.3, 1.75, 4.2], [0.8, 1.2, 0.0], 48, 0],
+  // V2 — s13a: camera paas+neeche (mitti band kam ho)
+  s13a: [[2.4, 1.75, 4.1], [0.8, 1.0, 0.0], 48, 0, [2.3, 1.7, 3.8], [0.8, 1.0, 0.0], 48, 0],
   s13b: [[1.5, 3.1, 4.4], [1.5, 3.05, 0.5], 40, 0, [1.5, 3.1, 4.3], [1.5, 3.05, 0.5], 40, 0],
   // b6 reveal — plot (evening)
   s14a: [[2.2, 1.8, 5.2], [0.3, 1.4, -0.8], 52, 0, [1.6, 1.7, 3.8], [0.4, 1.5, -0.5], 46, 0],
@@ -126,18 +137,25 @@ export const CAMS = {
   s15b: [[0.7, 2.8, 3.9], [0.7, 2.78, 0.0], 40, 0, [0.7, 2.8, 3.8], [0.7, 2.78, 0.0], 40, 0],
   s16a: [[2.0, 1.7, 5.0], [-0.3, 1.3, -1.5], 50, 0, [1.8, 1.65, 4.5], [-0.3, 1.3, -1.5], 48, 0],
   s16b: [[0.5, 2.4, 5.2], [0.4, 2.0, -1.8], 48, 0, [0.5, 2.4, 5.0], [0.4, 2.0, -1.8], 48, 0],
-  s17a: [[-1.4, 2.0, 8.5], [-1.4, 1.1, 1.0], 58, 0, [-1.4, 1.9, 8.0], [-1.4, 1.1, 1.0], 56, 0],
+  // V2 — s17a: camera paas (8.5→6.8, mitti band kam) + look baayein (stamp board centre me, Raju bhi fit)
+  s17a: [[-1.4, 1.9, 6.8], [-1.0, 1.1, 1.0], 58, 0, [-1.4, 1.85, 6.4], [-1.0, 1.1, 1.0], 56, 0],
   s17b: [[2.05, 1.5, 1.6], [2.05, 1.25, -3.0], 40, 0, [2.05, 1.5, 1.2], [2.05, 1.25, -3.0], 40, 0],
   // b7 payoff — plot/street (morning)
-  s18a: [[2.0, 2.0, 6.2], [-0.1, 1.5, -2.6], 50, 0, [1.9, 1.95, 5.9], [-0.1, 1.5, -2.6], 48, 0],
+  // V2 — s18a: look baayein+neeche (finBoard poora dikhe, aasmaan kam)
+  s18a: [[2.0, 1.85, 6.2], [-0.5, 1.25, -2.6], 50, 0, [1.9, 1.8, 5.9], [-0.5, 1.2, -2.6], 48, 0],
   s18b: [[1.8, 1.7, 3.5], [0.0, 1.3, -1.5], 50, 0, [1.7, 1.65, 3.2], [0.0, 1.3, -1.5], 48, 0],
-  s19a: [[-28.0, 9.0, 4.0], [-23.0, 1.0, -3.5], 55, 0, [-28.0, 8.0, 3.0], [-23.5, 1.0, -3.5], 52, 0],
-  s19b: [[-27.0, 3.5, -6.0], [-27.0, 1.2, -3.5], 52, 0, [-27.5, 3.2, -5.5], [-27.0, 1.2, -3.5], 50, 0],
-  s20a: [[-26.0, 1.7, 3.5], [-28.0, 1.3, 0.0], 50, 0, [-26.3, 1.65, 3.2], [-28.0, 1.3, 0.0], 48, 0],
-  s20b: [[-31.75, 1.6, 2.0], [-31.75, 1.3, -2.4], 42, 0, [-31.75, 1.55, 1.4], [-31.75, 1.3, -2.4], 40, 0],
-  s21a: [[2.2, 1.8, 5.0], [0.7, 1.3, -1.0], 48, 0, [2.1, 1.75, 4.7], [0.7, 1.3, -1.0], 46, 0],
+  // V2 — s19a drone: camera neeche+peeche (9m→5m, khaali mitti kam, gate+Raju dono frame me)
+  s19a: [[-32.0, 5.0, 1.0], [-24.0, 1.5, -3.5], 56, 0, [-31.5, 4.5, 0.5], [-24.0, 1.5, -3.5], 54, 0],
+  // V2 — s19b: camera gali ke DAKSHIN taraf se (uttar wala black roof bar khatm), Raju+log frame me
+  s19b: [[-29.5, 2.6, -0.5], [-26.5, 1.3, -3.5], 54, 0, [-29.5, 2.6, -0.5], [-26.5, 1.3, -3.5], 54, 0],
+  s20a: [[-26.0, 1.7, 2.7], [-28.0, 1.3, 0.0], 50, 0, [-26.3, 1.65, 3.2], [-28.0, 1.3, 0.0], 48, 0], // V2 — pos0 z 3.5→2.7 (camera south house ke andar start hoti thi)
+  // V2 — s20b: end camera peeche + fov upar (PMAY board ke kinare margin mile)
+  s20b: [[-31.75, 1.6, 2.0], [-31.75, 1.3, -2.4], 42, 0, [-31.75, 1.55, 1.7], [-31.75, 1.3, -2.4], 44, 0],
+  // V2 — s21a payoff: s01b jaisa (camera peeche + look baayein)
+  s21a: [[2.2, 1.8, 5.8], [0.0, 1.3, -1.0], 48, 0, [2.1, 1.75, 5.5], [0.0, 1.3, -0.6], 46, 0],
   s21b: [[0.9, 2.8, 4.1], [0.9, 2.78, 0.3], 40, 0, [0.9, 2.8, 4.0], [0.9, 2.78, 0.3], 40, 0],
-  s22: [[1.5, 2.0, 7.0], [-0.3, 1.4, -1.8], 54, 0, [1.48, 2.0, 6.9], [-0.3, 1.4, -1.8], 54, 0],
+  // V2 — s22 loop-back: s01a jaisa
+  s22: [[1.5, 1.85, 5.8], [-0.3, 1.05, -1.8], 52, 0, [1.45, 1.8, 5.5], [-0.3, 1.05, -1.8], 50, 0],
 };
 export const camFor = (shot, u) => {
   const c = CAMS[shot.id];
@@ -164,7 +182,8 @@ export const HERO = {
   s04: { x: -27.0, z: -1.0, s: 1.0, expr: 'neutral', R: 'reach', L: 'hang', lift: -0.55 },
   s05a: { x: -24.5, z: -1.5, s: 1.0, expr: 'neutral', R: 'hang', L: 'hang' },
   s05b: { x: -24.5, z: -1.5, s: 2.0, expr: 'determined', R: 'hip', L: 'hip' },
-  s06a: { x: -29.5, z: -1.0, s: 1.0, expr: 'neutral', R: 'hang', L: 'hang', walk: [-29.0, -1.0] },
+  // V2 — s06a: Raju board ke daayein kinare tak chalta hai (board ke saamne se nahi guzarta — board kabhi occlude nahi hota)
+  s06a: { x: -27.0, z: -1.0, s: 1.0, expr: 'neutral', R: 'hang', L: 'hang', walk: [-27.5, -1.0] }, // V2 — walk end -27.8→-27.5: Raju ka sar board ke 'T' ko dhakta tha
   s06b: { x: -29.4, z: -1.0, s: 1.0, expr: 'shock', R: 'hang', L: 'hang' },
   s06c: { x: -29.5, z: -1.0, s: 2.0, expr: 'shock', R: 'hang', L: 'hang' },
   s07a: { x: -29.5, z: -1.0, s: 1.0, expr: 'grin', R: 'point', L: 'hang' },
@@ -191,7 +210,8 @@ export const HERO = {
   s17b: { x: 0.0, z: 1.0, s: 1.0, expr: 'proud', R: 'hang', L: 'hang' },
   s18a: { x: 0.9, z: 0.3, s: 1.0, expr: 'smile', R: 'hang', L: 'hang' },
   s18b: { x: 0.9, z: 0.3, s: 1.0, expr: 'smile', R: 'hang', L: 'hang', walk: [0.0, -1.2] },
-  s19a: { x: -28.0, z: -3.5, s: 1.0, expr: 'smile', R: 'hang', L: 'hang', walk: [-26.0, -3.5] },
+  // V2 — s19a: Raju purab ki taraf (gate ki ore) chalta hai, frame ke andar rahe
+  s19a: { x: -27.0, z: -3.5, s: 1.0, expr: 'smile', R: 'hang', L: 'hang', walk: [-25.0, -3.5] },
   s19b: { x: -28.0, z: -3.5, s: 1.0, expr: 'smile', R: 'hang', L: 'hang', walk: [-26.0, -3.5] },
   s20a: { x: -28.5, z: 0.0, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
   s20b: { x: -28.5, z: 0.0, s: 1.0, expr: 'smile', R: 'hang', L: 'hang' },
@@ -215,18 +235,16 @@ export const CAST = {
     { who: 'crowd1', x: -25.0, z: -2.0, s: 1.0, expr: 'neutral', R: 'reach', L: 'hang' },
     { who: 'crowd2', x: -29.0, z: -2.0, s: 1.0, expr: 'neutral', R: 'reach', L: 'hang' },
   ],
+  // V2 — s06a: bheed board ke saamne NAHI — crowd1 board ke baayein kinare par (sar board se saaf), baaki bheed s06b me hai
   s06a: [
-    { who: 'crowd1', x: -30.3, z: -1.5, s: 1.0, expr: 'neutral', R: 'hang', L: 'hang' },
-    { who: 'crowd2', x: -27.5, z: -1.5, s: 1.0, expr: 'neutral', R: 'hang', L: 'hang' },
-    { who: 'gaonwala', x: -28.0, z: -1.0, s: 1.0, expr: 'neutral', R: 'hang', L: 'hang' },
+    { who: 'crowd1', x: -30.2, z: -1.2, s: 1.0, expr: 'neutral', R: 'hang', L: 'hang' },
   ],
   s06b: [
     { who: 'crowd1', x: -30.3, z: -1.0, s: 1.0, expr: 'neutral', R: 'hang', L: 'hang' },
     { who: 'crowd2', x: -27.8, z: -1.0, s: 1.0, expr: 'neutral', R: 'hang', L: 'hang' },
   ],
+  // V2 — s07b: bheed hata di (crowd1 baayein kinare par kata hua sliver tha, crowd2 frame se bahar tha) — Raju + notice board saaf
   s07b: [
-    { who: 'crowd1', x: -30.3, z: -2.0, s: 1.0, expr: 'neutral', R: 'hang', L: 'hang' },
-    { who: 'crowd2', x: -27.0, z: -2.0, s: 1.0, expr: 'neutral', R: 'hang', L: 'hang' },
   ],
   s08a: [
     { who: 'officer', x: 28.0, z: -2.0, s: 1.0, expr: 'neutral', R: 'hang', L: 'hang' },
@@ -246,7 +264,7 @@ export const CAST = {
     { who: 'gaonwala', x: -27.5, z: 0.0, s: 1.0, expr: 'neutral', R: 'hang', L: 'hang' },
   ],
   s11a: [
-    { who: 'gaonwala', x: 1.5, z: 0.5, s: 1.0, expr: 'neutral', R: 'reach', L: 'hang' },
+    { who: 'gaonwala', x: 1.2, z: 0.4, s: 1.0, expr: 'neutral', R: 'reach', L: 'hang' }, // V2 — (1.5,0.5) par chehra right edge se kata tha
   ],
   s13a: [
     { who: 'laugher1', x: 1.5, z: 0.5, s: 1.0, expr: 'grin', R: 'point', L: 'hang' },
