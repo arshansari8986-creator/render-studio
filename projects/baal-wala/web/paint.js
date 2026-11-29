@@ -97,15 +97,17 @@ export function dirt(seed = 7) {
 export function plaster(seed = 8, hue = 40) {
   const [c, g] = cv(256, 256), r = rng(seed);
   g.fillStyle = hsl(hue, 40, 86); g.fillRect(0, 0, 256, 256);
-  // bade halke patches (purani marammat wale hisse)
-  for (let i = 0; i < 40; i++) { g.fillStyle = hsl(hue, 30, 71 + r() * 13, .68); g.beginPath(); g.ellipse(r() * 256, r() * 256, 12 + r() * 34, 7 + r() * 18, 0, 0, 7); g.fill(); }
+  // bade halke patches (purani marammat wale hisse) — CONTRAST BADHAYA (V2: flat deewaar fix)
+  for (let i = 0; i < 46; i++) { g.fillStyle = hsl(hue, 32, 62 + r() * 12, .82); g.beginPath(); g.ellipse(r() * 256, r() * 256, 12 + r() * 34, 7 + r() * 18, 0, 0, 7); g.fill(); }
+  // gehre daag (nami/paani) — deewaar me gehrai
+  for (let i = 0; i < 12; i++) { g.fillStyle = hsl(hue - 4, 30, 58 + r() * 10, .5); g.beginPath(); g.ellipse(r() * 256, r() * 256, 10 + r() * 26, 6 + r() * 14, 0, 0, 7); g.fill(); }
   // karni (trowel) ki halki aadi rekhaayein
   for (let i = 0; i < 6; i++) { g.strokeStyle = hsl(hue, 26, 68, .20); g.lineWidth = 4 + r() * 7; const y = r() * 256; g.beginPath(); g.moveTo(-8, y); g.bezierCurveTo(80, y + r() * 10 - 5, 176, y + r() * 10 - 5, 264, y + r() * 8 - 4); g.stroke(); }
   // baarish/paani ke lambe daag — oopar se neeche
-  for (let i = 0; i < 7; i++) { const x = r() * 256, w = 3 + r() * 8, y0 = r() * 90, len = 70 + r() * 130; const gr = g.createLinearGradient(0, y0, 0, y0 + len); gr.addColorStop(0, 'rgba(110,84,50,0.27)'); gr.addColorStop(1, 'rgba(110,84,50,0)'); g.fillStyle = gr; g.fillRect(x, y0, w, len); }
-  // bareek dararein (hairline cracks)
-  g.strokeStyle = 'rgba(90,64,38,0.38)'; g.lineWidth = 1.1;
-  for (let i = 0; i < 4; i++) { let x = r() * 256, y = r() * 120; g.beginPath(); g.moveTo(x, y); const n = 4 + (r() * 4 | 0); for (let k = 0; k < n; k++) { x += (r() - 0.5) * 12; y += 9 + r() * 14; g.lineTo(x, y); } g.stroke(); }
+  for (let i = 0; i < 9; i++) { const x = r() * 256, w = 3 + r() * 8, y0 = r() * 90, len = 70 + r() * 130; const gr = g.createLinearGradient(0, y0, 0, y0 + len); gr.addColorStop(0, 'rgba(110,84,50,0.34)'); gr.addColorStop(1, 'rgba(110,84,50,0)'); g.fillStyle = gr; g.fillRect(x, y0, w, len); }
+  // bareek dararein (hairline cracks) — ZYADA + GEHRI (V2)
+  g.strokeStyle = 'rgba(90,64,38,0.52)'; g.lineWidth = 1.4;
+  for (let i = 0; i < 8; i++) { let x = r() * 256, y = r() * 120; g.beginPath(); g.moveTo(x, y); const n = 4 + (r() * 4 | 0); for (let k = 0; k < n; k++) { x += (r() - 0.5) * 12; y += 9 + r() * 14; g.lineTo(x, y); } g.stroke(); }
   // ret-speckle — haath ke plaster ka daanedaar rookhapan
   for (let i = 0; i < 1200; i++) { g.fillStyle = r() < 0.5 ? 'rgba(120,90,55,0.10)' : 'rgba(255,252,240,0.10)'; g.fillRect(r() * 256, r() * 256, 1.5, 1.5); }
   // neeche ki gandagi — zameen se uthti nami + daag (canvas bottom = deewaar ka neeche)
