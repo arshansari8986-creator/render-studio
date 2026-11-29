@@ -112,7 +112,9 @@ export const CAMS = {
   // s05a sweeping medium — naai jhaadu lagata (broomHand).
   s05a: [[0.3, 1.6, 3.4], [-0.9, 0.9, 0.3], 50, 0, [0.25, 1.6, 3.2], [-0.9, 0.9, 0.3], 50, 0],
   // s05b dustbin medium — naai + kachre ka dibba + baal ka dher.
-  s05b: [[-0.2, 1.6, 4.2], [-1.0, 0.6, 0.9], 54, 0, [-0.25, 1.6, 4.0], [-1.0, 0.6, 0.9], 54, 0],
+  // V2 FIX (f_15s: naai ka chehra dayein kinare par kata tha) — camera peeche (z 4.2→4.6),
+  // look naai ki taraf (x -1.0→-0.55), fov 54→56 — naai + dibba dono poore frame me.
+  s05b: [[-0.2, 1.6, 4.6], [-0.55, 0.7, 0.9], 56, 0, [-0.25, 1.6, 4.4], [-0.55, 0.7, 0.9], 56, 0],
   // s06a tired face close-up (s 2.0) — das saal se yehi; thaka chehra.
   s06a: [[0.85, 2.6, 5.0], [0.85, 2.85, 0.3], 42, 0, [0.85, 2.6, 4.9], [0.85, 2.85, 0.3], 42, 0],
   // s07a idea medium — naai seedha khada, scale uthata.
@@ -159,7 +161,11 @@ export const CAMS = {
   // s16b close-up — lamba baal + board, naai proud/grin.
   s16b: [[0.6, 1.9, 3.2], [-0.6, 1.3, -1.2], 46, 0, [0.55, 1.9, 3.0], [-0.6, 1.3, -1.2], 46, 0],
   // s17a CHHOTE box medium — chhote baal ke guchhe, contrast.
-  s17a: [[2.2, 1.6, 2.4], [2.55, 1.0, 0.55], 44, 0, [2.2, 1.6, 2.3], [2.55, 1.0, 0.55], 44, 0],
+  // V2 FIX (round-1: naai ko dayein shift kiya tha to wo box/label ko dhakne laga) —
+  // naai wapas x 2.0 par; camera peeche (z 2.4→3.0) + chauda (fov 44→50), look bayein (2.55→2.35)
+  // taaki chehra poora frame me aaye AUR box/label saaf dikhe.
+  // Round-3: look 2.35→2.25 (naai ka bayein kaan frame edge ko chhoo raha tha).
+  s17a: [[2.2, 1.6, 3.0], [2.25, 1.0, 0.55], 50, 0, [2.2, 1.6, 2.9], [2.25, 1.0, 0.55], 50, 0],
   // s17b ₹137 board reveal — WIDE shot: ₹137 + hero board DONO poore frame me.
   // Camera peeche + chauda (fov 52) taaki dono board kate nahi. Naai dayein, board ko occlude nahi karta.
   s17b: [[0.0, 1.8, 4.5], [-1.8, 1.3, -1.5], 52, 0, [0.0, 1.8, 4.3], [-1.8, 1.3, -1.5], 52, 0],
@@ -167,20 +173,28 @@ export const CAMS = {
   // s18a WIDE proof shot — banner + hero board + ₹137 board + naai, SAB poore frame me.
   // Camera bahut peeche (z 6.8) + chauda (fov 55) + look bayein (x -0.9).
   // Banner aur hero board x me overlap karte hain, isliye dono ko poora dikhane ke liye wide shot hi ek tareeka hai.
-  s18a: [[0, 2.0, 6.8], [-0.9, 1.9, -1.5], 55, 0, [0, 2.0, 6.6], [-0.9, 1.9, -1.5], 55, 0],
+  // V2: look -0.9→-0.7 (naai ka dayein haath right edge par kata tha).
+  s18a: [[0, 2.0, 6.8], [-0.7, 1.9, -1.5], 55, 0, [0, 2.0, 6.6], [-0.7, 1.9, -1.5], 55, 0],
   // s18b WIDE (thoda kareeb) — naai banner ki taraf point karta, sab boards poore frame me.
-  s18b: [[0, 2.0, 6.5], [-0.9, 1.9, -1.5], 55, 0, [0, 2.0, 6.3], [-0.9, 1.9, -1.5], 55, 0],
+  // V2: look -0.9→-0.7 (s18a jaisa).
+  s18b: [[0, 2.0, 6.5], [-0.7, 1.9, -1.5], 55, 0, [0, 2.0, 6.3], [-0.7, 1.9, -1.5], 55, 0],
   // s18c close-up (s 2.0) — naai ka awe/shock chehra (itna bada number).
   s18c: [[0.85, 2.6, 5.0], [0.85, 2.85, 0.3], 42, 0, [0.85, 2.6, 4.9], [0.85, 2.85, 0.3], 42, 0],
   // s19a notice ONLY (board IS the shot) — camera seedha notice par, naai is shot me nahi.
   // Notice poora frame me, margin ke saath.
   s19a: [[0.0, 1.9, 1.2], [-3.0, 1.9, -0.5], 48, 0, [0.0, 1.9, 1.1], [-3.0, 1.9, -0.5], 48, 0],
   // s19b medium — naai notice ki taraf ishaara karta ("khud dekh lo"), notice background me.
-  s19b: [[0.5, 1.8, 2.5], [-2.0, 1.6, -0.4], 50, 0, [0.5, 1.8, 2.3], [-2.0, 1.6, -0.4], 50, 0],
+  // V2 FIX (f_55s: ₹137 naai ke sar ke peeche dhaka tha, ₹84,314 dayein kinare par kata tha) —
+  // camera peeche (z 2.5→3.5) + chauda (fov 50→53), look dayein (x -2.0→-1.8);
+  // naai bayein shift (x -1.2→-1.9) taaki ₹137 board ki line se hat jaye.
+  // Round-4 REVERT: round-3 (z 3.9) se ₹84,314 board ko margin mila lekin naai ka sar ₹137 board ke "C" ko dhakne laga
+  // + banner ka kata kona upar-dayein aa gaya. Round-2 (z 3.5) behtar tha — ₹137 poora, ₹84,314 ka text poora (sirf right border edge par).
+  s19b: [[0.5, 1.8, 3.5], [-1.8, 1.6, -0.4], 53, 0, [0.5, 1.8, 3.3], [-1.8, 1.6, -0.4], 53, 0],
   // --- b9 LOOP ending ---
   // s20a THREE boxes wide — camera peeche + look dayein: CHHOTE box poora frame me.
   // Banner top-left me aa sakta hai (background) — boxes + naai focus hain.
-  s20a: [[-0.3, 1.8, 5.2], [1.5, 0.8, 0.8], 55, 0, [-0.3, 1.8, 5.0], [1.5, 0.8, 0.8], 55, 0],
+  // Round-4: z 7.0→7.4 (banner ka left margin ~0px tha, hero board sirf sliver dikhta tha — dono ko thoda margin mile).
+  s20a: [[-0.3, 1.8, 7.4], [0.9, 0.8, 0.8], 55, 0, [-0.3, 1.8, 7.2], [0.9, 0.8, 0.8], 55, 0],
   // s20b boxes close-up — teenon dibbe bhare hue, baal bahar jhaankte.
   s20b: [[1.8, 1.6, 2.6], [2.1, 0.9, 0.6], 44, 0, [1.8, 1.6, 2.5], [2.1, 0.9, 0.6], 44, 0],
   // s21a saloon medium — naai + dibbe, smile ("baal wahi, keemat lambai ki").
@@ -224,11 +238,11 @@ export const HERO = {
   s13a: { x: 1.5, z: 0.3, s: 1.0, expr: 'neutral', R: 'reach', L: 'hang' },
   s14a: { x: 0.85, z: 0.3, s: 2.0, expr: 'wonder', R: 'hang', L: 'hang' },
   s15a: { x: 1.2, z: 0.3, s: 1.0, expr: 'smile', R: 'up', L: 'hang' },
-  s15b: { x: 1.0, z: 0.3, s: 1.0, expr: 'neutral', R: 'reach', L: 'hang' },
+  s15b: { x: 1.45, z: 0.3, s: 1.0, expr: 'neutral', R: 'reach', L: 'hang' }, // V2: x 1.0→1.45 (f_40s: chehra bayein kinare par kata tha)
   // --- b7 REVEAL ---
   s16a: { x: 0.85, z: 0.3, s: 1.0, expr: 'grin', R: 'hang', L: 'hang' },
   s16b: { x: 0.6, z: 0.3, s: 1.0, expr: 'grin', R: 'up', L: 'hang' },
-  s17a: { x: 2.0, z: 0.8, s: 1.0, expr: 'neutral', R: 'reach', L: 'hang' },
+  s17a: { x: 2.0, z: 0.8, s: 1.0, expr: 'neutral', R: 'reach', L: 'hang' }, // V2 round-2: wapas x 2.0 (camera fix se chehra + box dono saaf)
   // s17b: naai hero board ke dayein (x -0.3), board ko occlude nahi karta, ₹137 ki taraf point.
   s17b: { x: -0.3, z: 0.5, s: 1.0, expr: 'neutral', R: 'point', L: 'hang' },
   // --- b8 PROOF ---
@@ -236,7 +250,8 @@ export const HERO = {
   s18b: { x: 0.6, z: 0.3, s: 1.0, expr: 'smile', R: 'point', L: 'hang' },
   s18c: { x: 0.85, z: 0.3, s: 2.0, expr: 'wonder', R: 'hang', L: 'hang' },
   // s19a: notice-only shot — naai is shot me nahi (HERO entry nahi hai).
-  s19b: { x: -1.2, z: 0.3, s: 1.0, expr: 'smile', R: 'point', L: 'hang' },
+  // s19b: naai bayein (x -1.9), notice ki taraf ishaara — ₹137 board ki line se door (V2 fix).
+  s19b: { x: -1.9, z: 0.3, s: 1.0, expr: 'smile', R: 'point', L: 'hang' },
   // --- b9 LOOP ending ---
   s20a: { x: 0.5, z: 0.3, s: 1.0, expr: 'smile', R: 'hang', L: 'hang' },
   s20b: { x: 1.2, z: 0.8, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
