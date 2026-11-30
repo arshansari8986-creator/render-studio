@@ -32,7 +32,7 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xffc98a, 15, 70);
+scene.fog = new THREE.Fog(0xf0c890, 15, 70); // warm haze at the horizon (fix 2)
 const camera = new THREE.PerspectiveCamera(55, W / H, 0.1, 300);
 window._cam = camera; window._scene = scene; // debug handles (probe scripts)
 
@@ -44,14 +44,14 @@ sun.shadow.camera.left = -16; sun.shadow.camera.right = 16;
 sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -16;
 sun.shadow.camera.near = 1; sun.shadow.camera.far = 70; sun.shadow.bias = -0.0004;
 scene.add(sun);
-const hemi = new THREE.HemisphereLight(0xffc98a, 0x6a4a30, 0.55);
+const hemi = new THREE.HemisphereLight(0xcfd8e8, 0x6a4a30, 0.55); // cooler sky fill for the blue morning sky (fix 2)
 scene.add(hemi);
 const rim = new THREE.DirectionalLight(0xffd9a0, 1.1);
 rim.position.set(-6, 4, -6); scene.add(rim);
 const boardFill = new THREE.PointLight(0xffe0b0, 12, 6, 1.6);
 boardFill.position.set(0.55, 2.2, -0.1); scene.add(boardFill);
 // Dusk variant (L13, shaam 7 baje) — swapped in per shot.
-const LIGHT_DAY = { sun: 0xffb36b, sunI: 3.2, hemiI: 0.55, fog: 0xffc98a };
+const LIGHT_DAY = { sun: 0xffb36b, sunI: 3.2, hemiI: 0.55, fog: 0xf0c890 };
 const LIGHT_DUSK = { sun: 0xff8a4a, sunI: 2.1, hemiI: 0.4, fog: 0xe88a5a };
 function applyLight(L) {
   sun.color.setHex(L.sun); sun.intensity = L.sunI;
@@ -124,7 +124,7 @@ function skyTex(top, mid, bot) {
   g.fillStyle = gr; g.fillRect(0, 0, 16, 512);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-const skyGolden = skyTex('#ff8a2a', '#ffb36b', '#ffe0a8');
+const skyGolden = skyTex('#4a9ec8', '#ffd27a', '#ffb36b'); // morning: soft blue overhead -> gold horizon (fix 2)
 const buildingTex = canvasTex(256, 512, (g, w, h) => {
   g.fillStyle = '#b98a5e'; g.fillRect(0, 0, w, h);
   for (let y = 40; y < h - 40; y += 70) for (let x = 30; x < w - 30; x += 60) {
@@ -273,12 +273,14 @@ function buildWorld() {
   const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(4, 32),
     new THREE.MeshBasicMaterial({ color: 0xffd27a, fog: false }));
   sunDisc.position.set(20, 12, -90); sunDisc.lookAt(0, 2, 10); scene.add(sunDisc);
-  const cloudMat = std({ color: 0xffe8cc, roughness: 1, transparent: true, opacity: 0.92 });
-  for (const [cx, cy, cz, s] of [[-14, 16, -40, 1.6], [6, 19, -55, 2.2], [18, 14, -35, 1.2]]) {
+  // Clouds (fix 2): flat, wide, white puffs — not beige blobs. 5 groups, each
+  // a row of overlapping spheres, stretched horizontally, soft white.
+  const cloudMat = std({ color: 0xffffff, roughness: 1, transparent: true, opacity: 0.95 });
+  for (const [cx, cy, cz, s] of [[-16, 17, -42, 1.8], [5, 20, -58, 2.4], [19, 15, -36, 1.3], [-6, 13, -30, 1.1], [12, 22, -48, 1.6]]) {
     const cl = new THREE.Group(); cl.position.set(cx, cy, cz); cl.scale.setScalar(s); scene.add(cl);
-    for (const [ox, oy, oz, r] of [[0, 0, 0, 2.2], [2.2, -0.3, 0, 1.6], [-2.2, -0.4, 0, 1.5], [0.5, 0.6, 0, 1.4]]) {
+    for (const [ox, oy, oz, r] of [[0, 0, 0, 2.0], [2.4, -0.25, 0, 1.5], [-2.4, -0.3, 0, 1.4], [1.1, 0.45, 0, 1.2], [-1.2, 0.4, 0, 1.1], [3.6, -0.4, 0, 1.0]]) {
       const b = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 10), cloudMat);
-      b.position.set(ox, oy, oz); b.scale.y = 0.55; cl.add(b);
+      b.position.set(ox, oy, oz); b.scale.set(1.5, 0.42, 0.9); cl.add(b);
     }
     clouds.push(cl);
   }
@@ -302,6 +304,59 @@ function buildWorld() {
   const stoneMat = std({ color: 0x7a6a55, roughness: 1 });
   for (const [sx, sz, sr] of [[-2.5, 3.5, 0.22], [-1.2, 4.2, 0.16], [1.8, 3.0, 0.25], [2.4, 3.8, 0.18], [-0.3, 4.4, 0.14]]) {
     sph(sr, sx, sr * 0.5, sz, stoneMat).scale.y = 0.6;
+  }
+  // FOREGROUND FILL (fix 1): the bottom 35-40% of every frame was empty dirt.
+  // Grass tufts, stones, clay pots, a basket, a crate and flowers across the
+  // visible foreground. NOTE: the 9:16 frame is NARROW — at z=2 only |x|<~1.1
+  // is in frame, at z=0 only |x|<~1.6 — so the fill sits ON the path edges
+  // and the centre-bottom strip (x -2.5..2.5, z -2..2.5), NOT out at |x|>3
+  // where it is invisible (round-1 mistake: fill at |x| 2.6-5 never showed).
+  // All bases ON the ground, all short enough never to hide a character
+  // (max ~0.5 tall). Seeded RNG: identical layout in every render.
+  {
+    let seed = 1234567;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const tuftMatA = std({ color: 0x4a7a28, roughness: 1 });
+    const tuftMatB = std({ color: 0x6a9a35, roughness: 1 });
+    const grassTuft = (x, z, s) => {
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); scene.add(g);
+      for (let i = 0; i < 5; i++) {
+        const c = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.22, 5), i % 2 ? tuftMatA : tuftMatB);
+        c.position.set((rnd() - 0.5) * 0.14, 0.11, (rnd() - 0.5) * 0.14);
+        c.rotation.set((rnd() - 0.5) * 0.7, 0, (rnd() - 0.5) * 0.7);
+        c.castShadow = true; g.add(c);
+      }
+    };
+    // tufts: dense along the path edges (the visible foreground sides) ...
+    for (let i = 0; i < 26; i++) {
+      const side = i % 2 ? 1 : -1;
+      grassTuft(side * (1.9 + rnd() * 0.7), -2 + rnd() * 4.4, 0.8 + rnd() * 0.7);
+    }
+    // ... and a band across the centre-bottom strip (the very bottom of frame)
+    for (let i = 0; i < 14; i++) grassTuft((rnd() - 0.5) * 2.0, 1.2 + rnd() * 1.3, 0.7 + rnd() * 0.6);
+    // stones scattered ON the path (small pebbles, flat — not boulders)
+    for (let i = 0; i < 18; i++) {
+      const r = 0.05 + rnd() * 0.06;
+      sph(r, (rnd() - 0.5) * 3.4, r * 0.4, -0.5 + rnd() * 3.0, stoneMat).scale.y = 0.4;
+    }
+    // clay pots (terracotta) + a basket + a crate at the mid-ground sides (in frame at z<0)
+    const potMat = std({ color: 0xa85a30, roughness: 0.9 });
+    for (const [px, pz, pr] of [[-2.4, -0.6, 0.26], [2.5, -1.2, 0.22], [-2.2, 1.4, 0.18]]) {
+      cyl(pr, pr * 0.7, pr * 1.5, px, pr * 0.75, pz, potMat, 14);
+      cyl(pr * 0.85, pr * 0.85, 0.05, px, pr * 1.5, pz, std({ color: 0x7a3a20, roughness: 1 }), 14);
+    }
+    const basketMat = std({ color: 0x9a7a4a, roughness: 1 });
+    cyl(0.3, 0.24, 0.32, 2.3, 0.16, 0.6, basketMat, 14);
+    cyl(0.32, 0.32, 0.04, 2.3, 0.33, 0.6, std({ color: 0x7a5a30, roughness: 1 }), 14);
+    box(0.55, 0.4, 0.55, -2.4, 0.2, 0.8, std({ map: T.wood, roughness: 0.85 }));
+    // flowers: tiny stems + coloured heads, along the path edges
+    const flowerCols = [0xe85a8a, 0xffd21e, 0xf2e8d0, 0xc25a8a];
+    for (let i = 0; i < 12; i++) {
+      const fx = (i % 2 ? 1 : -1) * (1.6 + rnd() * 0.6);
+      const fz = -0.5 + rnd() * 2.4;
+      cyl(0.012, 0.012, 0.28, fx, 0.14, fz, std({ color: 0x3a6a28, roughness: 1 }), 6);
+      sph(0.05, fx, 0.3, fz, std({ color: flowerCols[i % 4], roughness: 0.7 }), 8, 6);
+    }
   }
   {
     const envScene = new THREE.Scene();
@@ -330,28 +385,44 @@ function buildCoin() {
   window._coin = coin; // debug handle (probe scripts)
 }
 
-// ---------- GULLAK (hero prop, beej set) — red money-box on a counter ----------
-// Barrel body (cylinder, axis X) so it reads as a money-box, not a plain box.
-// Body sits ON the counter (feet touch), slot on top, hinged lid (opens L11).
-let gullakLid = null, gullakSlot = null;
+// ---------- GULLAK (hero prop, beej set) — a proper PIGGY BANK on a counter ----------
+// Round body, snout + nostrils, ears, coin slot on top, little legs, curled
+// tail, eyes — so it reads as a piggy bank, not a red capsule (fix 3).
+// Faces the camera (+Z). Slot on the top-front; hinged lid on the top-back
+// (closed = flat, opens L11). Gullak is HIDDEN until the drop beat (fix 9).
+let gullakLid = null, gullakSlot = null, gullakGroup = null;
 function buildGullak(parent, x, y, z) {
   const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
+  gullakGroup = g;
   const red = std({ color: 0xc22a1e, roughness: 0.45 });
   const dark = std({ color: 0x7a1a10, roughness: 0.6 });
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.48, 20), red);
-  body.rotation.z = Math.PI / 2; body.position.y = 0.24; body.castShadow = true; body.receiveShadow = true; g.add(body);
-  const capL = new THREE.Mesh(new THREE.SphereGeometry(0.20, 16, 12), red);
-  capL.scale.set(0.5, 1, 1); capL.position.set(-0.24, 0.24, 0); capL.castShadow = true; g.add(capL);
-  const capR = capL.clone(); capR.position.x = 0.24; g.add(capR);
-  // slot: dark slit on top
-  gullakSlot = box(0.16, 0.02, 0.04, 0, 0.45, 0, dark, g);
-  // lid: hinged flap at the back edge, closed = flat on top
-  gullakLid = new THREE.Group(); gullakLid.position.set(0, 0.44, -0.19); g.add(gullakLid);
-  const lid = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.03, 0.38), dark);
-  lid.position.set(0, 0.015, 0.19); lid.castShadow = true; gullakLid.add(lid);
-  // little feet so the body never floats
-  for (const fx of [-0.18, 0.18]) for (const fz of [-0.1, 0.1])
-    box(0.06, 0.04, 0.06, fx, 0.02, fz, dark, g);
+  const pink = std({ color: 0xe88a7a, roughness: 0.6 });
+  // round body: sphere, slightly squashed + elongated front-back, base ON counter
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.30, 24, 18), red);
+  body.scale.set(1, 0.85, 1.12); body.position.y = 0.26; body.castShadow = true; body.receiveShadow = true; g.add(body);
+  // snout on the front (+Z, toward camera) + nostrils
+  const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.10, 0.07, 16), pink);
+  snout.rotation.x = Math.PI / 2; snout.position.set(0, 0.30, 0.32); snout.castShadow = true; g.add(snout);
+  for (const nx of [-0.035, 0.035]) sph(0.012, nx, 0.30, 0.36, dark, 8, 6, g);
+  // eyes on the front, above the snout
+  for (const ex of [-0.11, 0.11]) sph(0.022, ex, 0.42, 0.28, dark, 10, 8, g);
+  // ears: two small cones on top, tilted outward
+  for (const ex of [-0.14, 0.14]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.11, 4), red);
+    ear.position.set(ex, 0.48, 0.02); ear.rotation.z = -ex * 1.2; ear.castShadow = true; g.add(ear);
+  }
+  // coin slot: dark slit on the top-front (NOT under the lid)
+  gullakSlot = box(0.18, 0.02, 0.045, 0, 0.52, 0.08, dark, g);
+  // tail: small curled torus at the back
+  const tail = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.015, 8, 16), pink);
+  tail.position.set(0, 0.28, -0.34); tail.castShadow = true; g.add(tail);
+  // legs: 4 short stubs so the body never floats
+  for (const fx of [-0.16, 0.16]) for (const fz of [-0.14, 0.14])
+    cyl(0.045, 0.05, 0.08, fx, 0.04, fz, dark, 10, g);
+  // lid: hinged flap on the top-back, closed = flat on the back half
+  gullakLid = new THREE.Group(); gullakLid.position.set(0, 0.52, -0.16); g.add(gullakLid);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.03, 0.22), dark);
+  lid.position.set(0, 0.015, 0.09); lid.castShadow = true; gullakLid.add(lid);
   return g;
 }
 
@@ -419,12 +490,23 @@ async function buildSets() {
     const s = newSet('khet');
     const field = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), std({ map: T.grass, roughness: 1, color: 0x9a8a5a }));
     field.rotation.x = -Math.PI / 2; field.position.set(0, 0.02, -3); field.receiveShadow = true; s.add(field);
-    const crop = std({ color: 0x4a7a28, roughness: 1 });
-    const crop2 = std({ color: 0x6a9a35, roughness: 1 });
+    // Crop plants (fix 6): a stem + leaves + a golden grain head — not plain cones.
+    const stemMat = std({ color: 0x4a7a28, roughness: 1 });
+    const leafMat = std({ color: 0x6a9a35, roughness: 1 });
+    const grainMat = std({ color: 0xd8a83a, roughness: 0.9 });
+    const cropPlant = (x, z, h) => {
+      const g = new THREE.Group(); g.position.set(x, 0, z); s.add(g);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.03, h, 6), stemMat);
+      stem.position.y = h / 2; stem.castShadow = true; g.add(stem);
+      for (const [lx, lz, la] of [[-0.09, 0, 0.7], [0.09, 0, -0.7], [0, 0.09, 0.7]]) {
+        const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.3, 4), leafMat);
+        leaf.position.set(lx, h * 0.45, lz); leaf.rotation.z = la; leaf.castShadow = true; g.add(leaf);
+      }
+      const head = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.14, 4, 8), grainMat);
+      head.position.y = h + 0.06; head.castShadow = true; g.add(head);
+    };
     for (const rz of [-2.2, -3.4, -4.6]) for (let i = 0; i < 6; i++) {
-      const x = -2.5 + i * 1.0;
-      const c = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.55 + (i % 2) * 0.15, 6), i % 2 ? crop : crop2);
-      c.position.set(x, 0.3, rz); c.castShadow = true; s.add(c);
+      cropPlant(-2.5 + i * 1.0, rz, 0.55 + (i % 2) * 0.15);
     }
     for (const px of [-3.4, -1.7, 0, 1.7, 3.4]) box(0.08, 0.9, 0.08, px, 0.45, -1.4, std({ color: 0x5f3d22, roughness: 1 }), s);
     box(7.0, 0.06, 0.06, 0, 0.8, -1.4, std({ color: 0x5f3d22, roughness: 1 }), s);
@@ -456,11 +538,26 @@ async function buildSets() {
     // own sign board on the shop front (GLB sign stays blank behind it)
     makeSignBoard(s, 'BEEJ', '₹10 — PACKET', -0.8, 3.35, -3.78);
     box(2.2, 0.9, 0.7, 0.4, 0.45, -2.6, std({ map: T.wood, roughness: 0.8 }), s); // counter
-    const sack = std({ color: 0xb89a6a, roughness: 1 });
+    // beej packets on the counter front edge (fix 9): beej PRESENTS them in L2
+    for (const [px, pc] of [[0.15, 0x4a7a2e], [0.45, 0x7a9a2e], [0.75, 0xc2a020]]) {
+      box(0.18, 0.14, 0.05, px, 0.97, -2.32, std({ color: pc, roughness: 0.7 }), s);
+    }
+    // Sacks (fix 6): a tapered body + a cinched top (tied) + a seam ring —
+    // not plain balls.
+    const sackMat = std({ color: 0xb89a6a, roughness: 1 });
+    const sackDark = std({ color: 0x8a6a42, roughness: 1 });
     // kept clear of BOTH frame edges (round-3: left sack half-cut at x=-1.9;
     // round-4: right sack half-cut at x=2.0)
     for (const [sx, sz] of [[-1.5, -2.6], [-0.9, -2.9], [1.6, -2.7]]) {
-      const b = sph(0.32, sx, 0.3, sz, sack, 14, 10, s); b.scale.set(1, 0.85, 1);
+      const g = new THREE.Group(); g.position.set(sx, 0, sz); s.add(g);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.32, 0.5, 14), sackMat);
+      body.position.y = 0.25; body.castShadow = true; body.receiveShadow = true; g.add(body);
+      const seam = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.015, 8, 20), sackDark);
+      seam.rotation.x = Math.PI / 2; seam.position.y = 0.28; g.add(seam);
+      const cinch = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.20, 0.16, 12), sackMat);
+      cinch.position.y = 0.56; cinch.castShadow = true; g.add(cinch);
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), sackDark);
+      knot.position.y = 0.66; knot.castShadow = true; g.add(knot);
     }
     box(0.5, 0.4, 0.5, 2.2, 0.2, -3.4, std({ map: T.wood, roughness: 0.8 }), s);
     buildGullak(s, 0.55, 0.9, -2.6); // gullak ON the counter (base touches)
@@ -471,12 +568,20 @@ async function buildSets() {
     const thela = new THREE.Group(); thela.position.set(0.3, 0, -1.2); s.add(thela);
     const bed = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.12, 1.1), std({ map: T.wood, roughness: 0.85 }));
     bed.position.y = 0.78; bed.castShadow = true; bed.receiveShadow = true; thela.add(bed);
-    const wheelGeo = new THREE.CylinderGeometry(0.30, 0.30, 0.09, 20);
+    // Spoked wheels (fix 6): a rim (torus) + 3 full-diameter spokes + a thick
+    // hub — not flat discs.
+    const wheelMat = std({ color: 0x2a2a2a, roughness: 0.9 });
+    const spokeMat = std({ color: 0x6a4a28, roughness: 0.9 });
     for (const sx of [-1, 1]) {
-      const w = new THREE.Mesh(wheelGeo, std({ color: 0x2a2a2a, roughness: 0.9 }));
-      w.rotation.z = Math.PI / 2; w.position.set(sx * 0.75, 0.30, 0); w.castShadow = true; thela.add(w);
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.11, 12), std({ map: T.wood, roughness: 0.8 }));
-      hub.rotation.z = Math.PI / 2; hub.position.set(sx * 0.80, 0.30, 0); thela.add(hub);
+      const wheel = new THREE.Group(); wheel.position.set(sx * 0.75, 0.30, 0); thela.add(wheel);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.045, 10, 24), wheelMat);
+      rim.rotation.y = Math.PI / 2; rim.castShadow = true; wheel.add(rim);
+      for (let i = 0; i < 3; i++) {
+        const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 6), spokeMat);
+        sp.rotation.x = (i * Math.PI) / 3; sp.castShadow = true; wheel.add(sp);
+      }
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.14, 12), std({ map: T.wood, roughness: 0.8 }));
+      hub.rotation.z = Math.PI / 2; hub.castShadow = true; wheel.add(hub);
     }
     const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 1.3), std({ color: 0x5f3d22, roughness: 0.9 }));
     rail.position.set(-0.95, 0.85, 0); rail.castShadow = true; thela.add(rail);
@@ -531,7 +636,9 @@ async function buildSets() {
       cl.position.set(-1.4 + i * 1.4, 1.72, -4.2); cl.castShadow = true; s.add(cl);
     });
     cyl(0.16, 0.13, 0.35, 2.4, 0.175, -1.2, std({ color: 0x8a2a2a, roughness: 0.6 }), 14, s); // bucket
-    makeBoard(s, 'DHOBI GHAT', 'KAPDE — DHULAI', 0, 2.5, -5.0, 1.9, 0.85);
+    // Board up + left (fix 10): the dhobi's raised arm covered the text at
+    // ~26.5s. Now it hangs above his arm's reach, left of his head.
+    makeBoard(s, 'DHOBI GHAT', 'KAPDE — DHULAI', -0.9, 2.95, -5.0, 1.9, 0.85);
   }
 }
 
@@ -568,12 +675,48 @@ function setRoleAction(role, name, t, w) {
   c.act.time = clipTime(role, name, t);
   c.act.setEffectiveWeight(w);
 }
+// POSE CACHE (fix 7/4): a hold pose (Idle/Smile/Worry/Point) is evaluated ONCE
+// via the mixer and the resulting bone transforms + morphs are cached; every
+// later frame restores the cached pose instead of re-evaluating. This makes a
+// hold pose IDENTICAL on every frame of a shot — no mid-shot pose cycling,
+// no back-turns — while Walk/Wave keep playing (time-varying, NOT cached).
+// The cached pose is the one verified in the local stills (the first frame
+// of a shot is correct in the delivered video too), so restoring it is safe.
+function capturePose(role) {
+  const bones = {};
+  for (const [n, b] of Object.entries(role.bones)) {
+    bones[n] = {
+      p: [b.position.x, b.position.y, b.position.z],
+      q: [b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w],
+      s: [b.scale.x, b.scale.y, b.scale.z],
+    };
+  }
+  const morphs = [];
+  role.group.traverse((o) => {
+    if (o.isMesh && o.morphTargetInfluences) morphs.push({ m: o, v: Array.from(o.morphTargetInfluences) });
+  });
+  return { bones, morphs };
+}
+function restorePose(role, snap) {
+  for (const [n, t] of Object.entries(snap.bones)) {
+    const b = role.bones[n]; if (!b) continue;
+    b.position.set(t.p[0], t.p[1], t.p[2]);
+    b.quaternion.set(t.q[0], t.q[1], t.q[2], t.q[3]);
+    b.scale.set(t.s[0], t.s[1], t.s[2]);
+  }
+  for (const { m, v } of snap.morphs) for (let i = 0; i < v.length; i++) m.morphTargetInfluences[i] = v[i];
+}
 function rolePose(role, name, t) {
+  const isHold = !(name === 'Walk' || name === 'Wave');
+  if (isHold && role.poseCache && role.poseCache[name]) {
+    restorePose(role, role.poseCache[name]);
+    return;
+  }
   for (const n of Object.keys(role.clips)) role.clips[n].act.setEffectiveWeight(0);
   // Hold poses (Idle/Smile/Worry/Point) are evaluated at t=0.5s — the held
   // expression. Evaluating at the clip END (t=30s+) shows the wrong mouth
   // (Smile ends with mouthOpen). Only Walk/Wave need continuous time.
-  const tt = (name === 'Walk' || name === 'Wave') ? t : 0.5;
+  const tt = isHold ? 0.5 : t;
   setRoleAction(role, name, tt, 1);
   role.mixer.update(0);
   // Hide the GLB's OWN coin (bone-scaled; visible in Smile): our standalone
@@ -593,6 +736,53 @@ function rolePose(role, name, t) {
     const faL = role.bones['forearmL'], faR = role.bones['forearmR'];
     if (faL) faL.rotation.y += 0.12;
     if (faR) faR.rotation.y += 0.12;
+  }
+  if (isHold) {
+    role.poseCache = role.poseCache || {};
+    role.poseCache[name] = capturePose(role);
+  }
+}
+// FACING CORRECTION (fix 4): if a clip turns the head away from the staged
+// direction (the delivered video's freeze beat showed the sabzi wala's back),
+// rotate the whole group so the head faces the staged direction again.
+// No-op when the clip does not turn the head (the normal case). Only for
+// hold poses — Walk/Wave keep their natural head movement.
+const _headQ = new THREE.Quaternion();
+const _headFwd = new THREE.Vector3();
+function correctFacing(role, desiredRot) {
+  const head = role.bones['head'];
+  if (!head) return;
+  role.group.updateWorldMatrix(true, true);
+  head.getWorldQuaternion(_headQ);
+  _headFwd.set(1, 0, 0).applyQuaternion(_headQ);
+  const actualYaw = Math.atan2(_headFwd.x, _headFwd.z);
+  const expectedYaw = Math.PI / 2 + desiredRot;
+  let err = expectedYaw - actualYaw;
+  while (err > Math.PI) err -= 2 * Math.PI;
+  while (err < -Math.PI) err += 2 * Math.PI;
+  if (Math.abs(err) > 0.02) role.group.rotation.y += err;
+}
+// PUPIL CENTRING (fix 5): the pupils are fixed meshes (children of Rig, not
+// of the eye bones) that point along the head's forward (+X local), so in 3/4
+// shots they read as looking sideways. Each frame, shift each pupil
+// (eye_dark mesh) around its eye-white centre so it points at the camera.
+const _pupilDir = new THREE.Vector3();
+const _pupilWp = new THREE.Vector3();
+function centrePupils(role) {
+  if (!role || !role.pupils || !role.pupils.length) return;
+  role.group.getWorldPosition(_pupilWp);
+  _pupilDir.subVectors(camera.position, _pupilWp);
+  _pupilDir.y = 0;
+  if (_pupilDir.lengthSq() < 1e-6) return;
+  _pupilDir.normalize();
+  // world -> character local (group rotation.y = rot): rotate by -rot about Y
+  const rot = role.group.rotation.y;
+  const c = Math.cos(rot), s = Math.sin(rot);
+  const lx = _pupilDir.x * c - _pupilDir.z * s;
+  const lz = _pupilDir.x * s + _pupilDir.z * c;
+  for (const p of role.pupils) {
+    const r = Math.hypot(p.pc[0] - p.wc[0], p.pc[2] - p.wc[2]); // offset length (~0.035)
+    p.mesh.position.set(p.wc[0] + r * lx - p.pc[0], 0, p.wc[2] + r * lz - p.pc[2]);
   }
 }
 // Role props — local frame: face looks +X, head centre y≈1.68, neck y≈1.45.
@@ -645,8 +835,16 @@ async function loadRoles() {
         o.castShadow = true; o.receiveShadow = true;
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         for (const m of mats) {
-          if (m.name === 'kurta') m.color.copy(kurtaCol);
-          else if (m.name === 'kurta_dark') m.color.copy(darkCol);
+          // FLAT HERO (Design A, hero_boy_new.glb): materials are Emission-only,
+          // so the GLB exports the colour as emissiveFactor with baseColor BLACK
+          // ([0,0,0,1] — verified in the GLB JSON). m.color.copy() would only
+          // set the black base colour's tint and leave every role royal blue.
+          // Emissive-only (no m.color.copy): the kurta stays perfectly flat
+          // like the rest of the hero — copying colour too would add sun-lit
+          // diffuse shading on the kurta ALONE. Do NOT load the old v8
+          // (Principled) GLB with this code — it needs m.color instead.
+          if (m.name === 'kurta') m.emissive.copy(kurtaCol);
+          else if (m.name === 'kurta_dark') m.emissive.copy(darkCol);
         }
       }
     });
@@ -661,7 +859,27 @@ async function loadRoles() {
       act.play(); act.paused = true;
       clips[clip.name] = { clip, act };
     }
-    roles[name] = { name, group, mixer, clips, bones };
+    // PUPILS (fix 5): find the eye_dark / eye_white meshes + their geometry
+    // centres (in the character's local space) so centrePupils() can shift
+    // each pupil toward the camera. The eye meshes are fixed children of Rig
+    // (not of the eye bones), so they are found by material name, not bone.
+    const eyeMeshes = { dark: [], white: [] };
+    group.traverse((o) => {
+      if (!o.isMesh) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      const has = (n) => mats.some((m) => m.name === n);
+      if (has('eye_dark') || has('eye_white')) {
+        o.geometry.computeBoundingBox();
+        const bb = o.geometry.boundingBox;
+        const c = [(bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, (bb.min.z + bb.max.z) / 2];
+        eyeMeshes[has('eye_dark') ? 'dark' : 'white'].push({ mesh: o, c });
+      }
+    });
+    const pupils = eyeMeshes.dark.map((d) => {
+      const w = eyeMeshes.white.find((x) => Math.abs(x.c[2] - d.c[2]) < 0.05);
+      return w ? { mesh: d.mesh, pc: d.c, wc: w.c } : null;
+    }).filter(Boolean);
+    roles[name] = { name, group, mixer, clips, bones, pupils };
   }
   window.roleNames = Object.keys(roles);
 }
@@ -672,7 +890,7 @@ const LINE_FRAMES = [97, 55, 71, 65, 65, 65, 71, 36, 52, 89, 80, 75, 70, 106, 56
 const LINE_START = [];
 { let s = 0; for (const f of LINE_FRAMES) { LINE_START.push(s); s += f; } }
 const V3 = (x, y, z) => [x, y, z];
-const GULLAK_SLOT = V3(0.55, 1.37, -2.6); // gullak barrel top: counter 0.9 + body top 0.44 + slot
+const GULLAK_SLOT = V3(0.55, 1.42, -2.52); // piggy slot: counter 0.9 + body top 0.52, front-top z -2.52 (fix 3)
 const CAM = V3(0, 1.55, 5.6), CAM2 = V3(0.5, 1.5, 5.1), LOOK = V3(0, 1.45, -0.8);
 const POS_A = V3(-0.75, 0, -0.5), POS_B = V3(0.6, 0, -0.5), POS_C = V3(0, 0, -0.5);
 // Roles face each other AND the camera (3/4): A -0.9 rad, B PI+0.9.
@@ -686,7 +904,11 @@ const ROT_A = -0.9, ROT_B = Math.PI + 0.9, ROT_C = -1.35; // face +X / -X / +Z(c
 // The coin is ANCHORED to hand bones (see handAnchor), never to fixed air.
 const LINES = [
   { place: 'chai', a: { role: 'tum', pose: 'Smile', pos: POS_C, rot: ROT_C }, b: { role: 'chai', pose: 'Idle' }, coin: { from: 'a', to: 'a', visible: true }, cam: CAM, look: LOOK },
-  { place: 'beej', a: { role: 'beej', pose: 'Worry', pos: POS_C, rot: ROT_C }, b: null, coin: { from: 'gullak', to: 'gullak', visible: true }, cam: CAM, look: LOOK },
+  // L2 (fix 9): was a DEAD shot — beej alone, arms wide, nothing story-relevant,
+  // and the gullak already sat on his counter before the coin ever reached him.
+  // Now he PRESENTS his beej packets (Point, arm toward the counter) and the
+  // coin is hidden here (the coin is with tum/chai at this point in the chain).
+  { place: 'beej', a: { role: 'beej', pose: 'Point', pos: POS_C, rot: ROT_C }, b: null, coin: { from: 'a', to: 'a', visible: false }, cam: CAM, look: LOOK },
   { place: 'chai', a: { role: 'tum', pose: 'Point' }, b: { role: 'chai', pose: 'Smile' }, coin: { from: 'a', to: 'b', visible: true }, cam: CAM, look: LOOK, plaque: 'subah' },
   { place: 'doodh', a: { role: 'chai', pose: 'Point' }, b: { role: 'doodh', pose: 'Smile' }, coin: { from: 'a', to: 'b', visible: true }, cam: CAM, look: LOOK },
   { place: 'khet', a: { role: 'doodh', pose: 'Walk' }, b: { role: 'kisan', pose: 'Smile' }, coin: { from: 'a', to: 'b', visible: true }, cam: V3(0, 2.0, 5.2), look: LOOK },
@@ -748,9 +970,11 @@ function handAnchor(spec) {
   const r = roles[spec.role];
   const bone = r && r.bones[HAND_FOR_POSE[spec.pose] || 'handR'];
   if (!bone) return null;
-  // Palm centre + fingertip: the hand ball (r~0.08) buries a coin placed at
-  // the wrist, so anchor 0.15 past the wrist so the ₹1 face clears the ball.
-  return bone.localToWorld(_hv.set(0, 0.15, 0)).clone();
+  // Palm centre: the hand ball (r~0.08) buries a coin placed at the wrist, so
+  // anchor just past the fingertips — 0.12, so the ₹1 face clears the hand
+  // ball and reads, while the coin still sits IN the hand (fix 8: 0.05 buried
+  // the ₹1 inside the hand; 0.15 left it floating beside the palm).
+  return bone.localToWorld(_hv.set(0, 0.12, 0)).clone();
 }
 function anchorFor(which, shot) {
   if (which === 'gullak') return new THREE.Vector3(GULLAK_SLOT[0], GULLAK_SLOT[1], GULLAK_SLOT[2]);
@@ -758,13 +982,14 @@ function anchorFor(which, shot) {
   if (which === 'b') return handAnchor(shot.b);
   return null;
 }
-// Dwell easing: the coin sits IN a palm for the first/last 35% of the line
-// and only travels during the middle 30% — so every handoff still catches it
-// in a hand, never floating mid-air at chest height (round-3 bug).
+// Dwell easing (fix 8): the coin sits IN a palm for the first/last 45% of
+// the line and only travels during a QUICK middle 15% (0.45-0.60) — a fast
+// toss, never a slow mid-air float. The old 30% window (0.35-0.65) left the
+// coin hanging between the characters.
 function coinK(kLine) {
-  if (kLine <= 0.35) return { k: 0, u: 0 };
-  if (kLine >= 0.65) return { k: 1, u: 1 };
-  const u = (kLine - 0.35) / 0.3;
+  if (kLine <= 0.45) return { k: 0, u: 0 };
+  if (kLine >= 0.60) return { k: 1, u: 1 };
+  const u = (kLine - 0.45) / 0.15;
   return { k: smooth(u), u };
 }
 
@@ -776,8 +1001,10 @@ function placeRole(spec, t) {
   r.group.visible = true;
   const pos = spec.pos || (spec === SHOTS[0].a ? POS_A : POS_A);
   r.group.position.set(pos[0], pos[1], pos[2]);
-  r.group.rotation.y = spec.rot !== undefined ? spec.rot : ROT_A;
+  const rot = spec.rot !== undefined ? spec.rot : ROT_A;
+  r.group.rotation.y = rot;
   rolePose(r, spec.pose, t);
+  if (spec.pose !== 'Walk' && spec.pose !== 'Wave') correctFacing(r, rot);
 }
 function placeRoleB(spec, t) {
   if (!spec) return;
@@ -786,8 +1013,10 @@ function placeRoleB(spec, t) {
   r.group.visible = true;
   const pos = spec.pos || POS_B;
   r.group.position.set(pos[0], pos[1], pos[2]);
-  r.group.rotation.y = spec.rot !== undefined ? spec.rot : ROT_B;
+  const rot = spec.rot !== undefined ? spec.rot : ROT_B;
+  r.group.rotation.y = rot;
   rolePose(r, spec.pose, t);
+  if (spec.pose !== 'Walk' && spec.pose !== 'Wave') correctFacing(r, rot);
 }
 
 window.renderFrame = (f) => {
@@ -810,6 +1039,9 @@ window.renderFrame = (f) => {
   }
   // gullak lid: opens across L11
   if (gullakLid) gullakLid.rotation.x = shot.lidOpen ? -smooth(kLine) * 1.6 : 0;
+  // gullak continuity (fix 9): the gullak appears ONLY at the drop beat (L7,
+  // f>=421) — never before, when the coin has not reached beej yet.
+  if (gullakGroup) gullakGroup.visible = (f >= LINE_START[6]);
   // light
   applyLight(shot.light === 'dusk' ? LIGHT_DUSK : LIGHT_DAY);
   // coin: anchored to hand bones, dwell in palms, quick pass between them
@@ -819,8 +1051,13 @@ window.renderFrame = (f) => {
     const fp = anchorFor(c.from, shot), tp = anchorFor(c.to, shot);
     coin.visible = !!c.visible && !!fp && !!tp && !(c.hideAt !== undefined && kLine > c.hideAt);
     if (fp && tp) {
+      // Same hand (held, not handed over): the coin sits EXACTLY in the palm —
+      // no arc, no lerp — so it can never float above the hand or pop into
+      // view (fix 8: the L17 loop coin floated 0.11 above the waving hand).
+      const sameHand = (c.from === c.to);
+      const arc = sameHand ? 0 : Math.sin(Math.PI * ck.u) * 0.08;
       const cx = fp.x + (tp.x - fp.x) * ck.k;
-      const cy = fp.y + (tp.y - fp.y) * ck.k + Math.sin(Math.PI * ck.u) * 0.15;
+      const cy = fp.y + (tp.y - fp.y) * ck.k + arc;
       const cz = fp.z + (tp.z - fp.z) * ck.k;
       coin.position.set(cx, cy, cz);
       coin.rotation.z = Math.sin(Math.PI * ck.u) * 0.4; // gentle wobble while travelling
@@ -841,6 +1078,9 @@ window.renderFrame = (f) => {
     shot.cam[1] + (shot.camEnd[1] - shot.cam[1]) * kCam,
     shot.cam[2] + (shot.camEnd[2] - shot.cam[2]) * kCam);
   camera.lookAt(shot.look[0], shot.look[1], shot.look[2]);
+  // pupils look at the camera (fix 5) — after the camera is positioned
+  if (shot.a) centrePupils(roles[shot.a.role]);
+  if (shot.b) centrePupils(roles[shot.b.role]);
   renderer.render(scene, camera);
   window.lastTris = renderer.info.render.triangles;
 };
