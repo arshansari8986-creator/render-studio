@@ -132,83 +132,113 @@ export const camFor = (shot, u) => {
   return { pos: L3(c[0], c[4]), look: L3(c[1], c[5]), fov: L(c[2], c[6]), roll: L(c[3], c[7]) };
 };
 
-// ---------- HERO ("tum", teal shirt) per shot: pos (WORLD), scale, expr, arms ----------
-// walk: [x1,z1] — shot ke u se (x,z) se (x1,z1) tak chalta hai.
-// Hero HAR shot me kuch KARE — khada hokar bolna = fail.
+// ---------- HERO ("tum", teal shirt) — BEAT TRACKS (FIX 1 Dec: slow video) ----------
+// Har shot = 2-4 beats, beat har ~0.9 s. Beat: [u, x, z, R, L, expr, lift, tilt]
+// x/z/lift/tilt beats ke beech SMOOTH interpolate hote hain (har frame badlav);
+// R/L/expr beat par switch hote hain. lift sirf 'reach' arm ko uthata hai.
+// step (legs) chalne ki doori se aata hai — beat par dono paanv zameen par (integer).
+// 'up' pose ki jagah 'reach'+lift use karo (up me lift kaam nahi karta).
 export const HERO = {
-  s01a: { x: 0, z: 0.5, s: 1.0, expr: 'grin', R: 'up', L: 'hang' },
-  s02a: { x: 0, z: 0.5, s: 1.3, expr: 'smile', R: 'up', L: 'hang' },
-  s03a: { x: 0.3, z: 0.5, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
-  s04a: { x: 33.8, z: 0.3, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
-  s05a: { x: -32, z: 0.3, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
-  s06a: { x: 64, z: 0.3, s: 1.0, expr: 'shock', R: 'reach', L: 'hang' },
-  s07a: { x: 64, z: 0.3, s: 1.3, expr: 'shock', R: 'reach', L: 'reach' },
-  s08a: { x: 0.3, z: 0.5, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
-  s09a: { x: 33.8, z: 0.8, s: 1.0, expr: 'nervous', R: 'reach', L: 'hang', walk: [33.8, 0.3] },
-  s10a: { x: -32, z: 0.3, s: 1.0, expr: 'nervous', R: 'reach', L: 'belly' },
-  s11a: { x: 64, z: 0.3, s: 1.0, expr: 'relief', R: 'reach', L: 'hang' },
-  s12a: { x: -0.1, z: 0.5, s: 1.0, expr: 'grin', R: 'hang', L: 'point' },
-  s12b: { x: 0.2, z: 0.5, s: 1.3, expr: 'grin', R: 'hang', L: 'point' },
-  s13a: { x: 0, z: 0.5, s: 1.3, expr: 'stern', R: 'point', L: 'hang' },
-  s14a: { x: -64, z: 2.0, s: 1.0, expr: 'smile', R: 'hang', L: 'hang', walk: [-64, 0.5] },
-  s14b: { x: -64, z: 0.5, s: 1.0, expr: 'grin', R: 'point', L: 'hang' },
-  s15a: { x: -62.2, z: 0.2, s: 1.0, expr: 'relief', R: 'reach', L: 'hang' },
-  s16a: { x: -63, z: 0.5, s: 1.0, expr: 'grin', R: 'up', L: 'hang' },
-  s16b: { x: -62.2, z: 0.2, s: 1.3, expr: 'smile', R: 'point', L: 'hang' },
-  s17a: { x: -63, z: 0.5, s: 1.3, expr: 'relief', R: 'reach', L: 'hang' },
-  s18a: { x: 64, z: 0.3, s: 1.0, expr: 'grin', R: 'hang', L: 'point' },
-  s19a: { x: 0, z: 0.5, s: 1.0, expr: 'grin', R: 'hang', L: 'point' },
-  s19b: { x: 0, z: 0.5, s: 1.3, expr: 'smile', R: 'point', L: 'hang' },
-  s20a: { x: -0.1, z: 0.5, s: 1.0, expr: 'smile', R: 'hang', L: 'point' },
-  s21a: { x: 0, z: 0.5, s: 1.3, expr: 'smile', R: 'up', L: 'hang' },
-  s22a: { x: 0, z: 0.5, s: 1.0, expr: 'grin', R: 'up', L: 'hang' },
+  // L1 hook — walk-in, bottle upar (reach+lift). Bottle board ke left me rahe: end x -0.30.
+  s01a: { s: 1.0, beats: [[0.00, -1.05, 0.55, 'reach', 'hang', 'smile', 0.0, 0], [0.33, -0.68, 0.50, 'reach', 'hang', 'smile', 0.33, -3], [0.66, -0.46, 0.50, 'reach', 'hang', 'grin', 0.66, -5], [1.00, -0.30, 0.50, 'reach', 'hang', 'grin', 1.0, 0]] },
+  // L2 bottle haath me, close — aage badho, bottle upar.
+  s02a: { s: 1.3, beats: [[0.00, -0.25, 0.55, 'reach', 'hang', 'smile', 0.2, 0], [0.50, 0.00, 0.45, 'reach', 'hang', 'grin', 0.6, -4], [1.00, 0.15, 0.40, 'reach', 'hang', 'grin', 0.8, 2]] },
+  // L3 dukaan — counter ki taraf chalo, ₹20 cash badhao.
+  s03a: { s: 1.0, beats: [[0.00, 0.55, 0.65, 'reach', 'hang', 'smile', 0.0, 0], [0.50, 0.30, 0.30, 'reach', 'hang', 'smile', 0.6, -3], [1.00, 0.25, 0.15, 'reach', 'hang', 'grin', 1.0, -5]] },
+  // L4 station — stall ki taraf, ₹50 do.
+  s04a: { s: 1.0, beats: [[0.00, 33.55, 0.75, 'reach', 'hang', 'smile', 0.0, 0], [0.50, 33.80, 0.40, 'reach', 'hang', 'smile', 0.6, -3], [1.00, 33.85, 0.15, 'reach', 'hang', 'grin', 1.0, -5]] },
+  // L5 airport — ₹200 do.
+  s05a: { s: 1.0, beats: [[0.00, -32.30, 0.75, 'reach', 'hang', 'smile', 0.0, 0], [0.50, -32.05, 0.40, 'reach', 'hang', 'smile', 0.6, -3], [1.00, -32.00, 0.15, 'reach', 'hang', 'grin', 1.0, -5]] },
+  // L6 hotel — ₹500, shock.
+  s06a: { s: 1.0, beats: [[0.00, 63.70, 0.75, 'reach', 'hang', 'shock', 0.0, 0], [0.50, 64.00, 0.40, 'reach', 'hang', 'shock', 0.5, -3], [1.00, 64.05, 0.15, 'reach', 'hang', 'shock', 0.9, -6]] },
+  // L7 judge close — dono haath (bottle + cash) upar, jhoolo.
+  s07a: { s: 1.3, beats: [[0.00, 63.80, 0.55, 'reach', 'reach', 'shock', 0.3, -4], [0.50, 64.00, 0.40, 'reach', 'reach', 'shock', 0.7, 4], [1.00, 64.15, 0.35, 'reach', 'reach', 'grin', 1.0, -2]] },
+  // L8 dukaan dobara — baayein se walk-in, ₹20 do.
+  s08a: { s: 1.0, beats: [[0.00, -0.60, 0.60, 'reach', 'hang', 'smile', 0.0, 0], [0.33, -0.10, 0.45, 'reach', 'hang', 'smile', 0.4, -3], [0.67, 0.25, 0.25, 'reach', 'hang', 'smile', 0.8, -4], [1.00, 0.30, 0.15, 'reach', 'hang', 'grin', 1.0, -5]] },
+  // L9 station jaldi — tez walk, nervous.
+  s09a: { s: 1.0, beats: [[0.00, 33.30, 0.90, 'reach', 'hang', 'nervous', 0.0, 3], [0.50, 33.70, 0.50, 'reach', 'hang', 'nervous', 0.6, -3], [1.00, 33.85, 0.20, 'reach', 'hang', 'nervous', 1.0, -5]] },
+  // L10 airport pyaas — chalo, cash do, relief.
+  s10a: { s: 1.0, beats: [[0.00, -32.35, 0.80, 'reach', 'belly', 'nervous', 0.0, 4], [0.50, -32.10, 0.45, 'reach', 'belly', 'nervous', 0.6, -3], [1.00, -32.00, 0.15, 'reach', 'belly', 'relief', 1.0, -5]] },
+  // L11 hotel aaram — dheere chalo, ₹500 do.
+  s11a: { s: 1.0, beats: [[0.00, 63.60, 0.80, 'reach', 'hang', 'relief', 0.0, 2], [0.50, 63.90, 0.45, 'reach', 'hang', 'relief', 0.5, -3], [1.00, 64.20, 0.15, 'reach', 'hang', 'relief', 0.9, -5]] },
+  // L12a ladder wide — seedhi ke saath chalo, baayein ishara.
+  s12a: { s: 1.0, beats: [[0.00, -1.05, 0.60, 'hang', 'point', 'grin', 0, 3], [0.50, -0.40, 0.50, 'hang', 'point', 'grin', 0, -3], [1.00, 0.25, 0.45, 'hang', 'point', 'grin', 0, 2]] },
+  // L12b ladder close ₹500 — paas jao, upar ishara.
+  s12b: { s: 1.3, beats: [[0.00, -0.10, 0.60, 'hang', 'point', 'grin', 0, 3], [0.50, 0.10, 0.50, 'hang', 'point', 'grin', 0, -3], [1.00, 0.25, 0.45, 'hang', 'point', 'grin', 0, 2]] },
+  // L13 dukaan ki taraf ishara, stern, close.
+  s13a: { s: 1.3, beats: [[0.00, -0.30, 0.60, 'point', 'hang', 'stern', 0, 4], [0.50, 0.00, 0.50, 'point', 'hang', 'stern', 0, -4], [1.00, 0.15, 0.45, 'point', 'hang', 'stern', 0, 0]] },
+  // L14a mandir wide — shrine ki taraf lamba walk.
+  s14a: { s: 1.0, beats: [[0.00, -64.60, 2.00, 'hang', 'hang', 'smile', 0, 0], [0.50, -64.30, 1.20, 'hang', 'hang', 'smile', 0, -3], [1.00, -64.00, 0.50, 'hang', 'hang', 'grin', 0, 3]] },
+  // L14b mandir closer — shrine ki taraf ishara, aage badho.
+  s14b: { s: 1.0, beats: [[0.00, -64.30, 0.70, 'point', 'hang', 'grin', 0, 3], [0.50, -64.10, 0.55, 'point', 'hang', 'grin', 0, -3], [1.00, -63.95, 0.45, 'point', 'hang', 'grin', 0, 0]] },
+  // L15 pyaau — tap ki taraf badho, paani lo.
+  s15a: { s: 1.0, beats: [[0.00, -62.50, 0.35, 'reach', 'hang', 'smile', 0.0, 3], [0.50, -62.30, 0.10, 'reach', 'hang', 'smile', 0.5, -4], [1.00, -62.10, -0.10, 'reach', 'hang', 'relief', 0.9, -6]] },
+  // L16a do bottle — muft wali upar uthao.
+  s16a: { s: 1.0, beats: [[0.00, -63.30, 0.60, 'reach', 'hang', 'grin', 0.3, 3], [0.50, -63.10, 0.50, 'reach', 'hang', 'grin', 0.7, -3], [1.00, -62.90, 0.45, 'reach', 'hang', 'grin', 1.0, 0]] },
+  // L16b ₹0 close — board ki taraf ishara.
+  s16b: { s: 1.3, beats: [[0.00, -62.45, 0.35, 'point', 'hang', 'smile', 0, 3], [0.50, -62.25, 0.20, 'point', 'hang', 'smile', 0, -3], [1.00, -62.10, 0.10, 'point', 'hang', 'grin', 0, 0]] },
+  // L17 peena + relief, close — bottle upar, aaram.
+  s17a: { s: 1.3, beats: [[0.00, -63.30, 0.60, 'reach', 'hang', 'relief', 0.4, 4], [0.33, -63.10, 0.50, 'reach', 'hang', 'relief', 0.8, -4], [0.67, -62.95, 0.45, 'reach', 'hang', 'relief', 1.0, 3], [1.00, -62.85, 0.40, 'reach', 'hang', 'relief', 0.9, 0]] },
+  // L18 hotel ki taraf ishara.
+  s18a: { s: 1.0, beats: [[0.00, 63.60, 0.60, 'hang', 'point', 'grin', 0, 3], [0.50, 64.00, 0.40, 'hang', 'point', 'grin', 0, -3], [1.00, 64.30, 0.30, 'hang', 'point', 'grin', 0, 0]] },
+  // L19a judge wide — camera ki taraf badho, ishara.
+  s19a: { s: 1.0, beats: [[0.00, -0.50, 0.60, 'hang', 'point', 'grin', 0, 3], [1.00, 0.10, 0.45, 'hang', 'point', 'grin', 0, -3]] },
+  // L19b judge close — camera ki taraf ishara.
+  s19b: { s: 1.3, beats: [[0.00, -0.25, 0.60, 'point', 'hang', 'smile', 0, 4], [1.00, 0.15, 0.45, 'point', 'hang', 'grin', 0, -2]] },
+  // L20 khud check — seedhi ke saath chalo, ishara.
+  s20a: { s: 1.0, beats: [[0.00, -1.00, 0.60, 'hang', 'point', 'smile', 0, 8], [0.33, -0.55, 0.50, 'hang', 'point', 'smile', 0, 6], [0.66, -0.10, 0.45, 'hang', 'point', 'grin', 0, -6], [1.00, 0.10, 0.45, 'hang', 'point', 'grin', 0, 0]] },
+  // L21 bottle haath me, close — muskurate hue aage badho.
+  s21a: { s: 1.3, beats: [[0.00, -0.25, 0.60, 'reach', 'hang', 'smile', 0.3, 3], [0.50, 0.00, 0.50, 'reach', 'hang', 'smile', 0.7, -3], [1.00, 0.15, 0.45, 'reach', 'hang', 'grin', 0.9, 0]] },
+  // L22 loop — L1 jaisa frame, bottle upar. Aakhri segment me bada tilt swing (antim 0.47s window bhi hile).
+  s22a: { s: 1.0, beats: [[0.00, -0.95, 0.55, 'reach', 'hang', 'grin', 0.4, -3], [0.33, -0.70, 0.50, 'reach', 'hang', 'grin', 0.7, -5], [0.66, -0.45, 0.50, 'reach', 'hang', 'grin', 0.9, -5], [1.00, -0.30, 0.50, 'reach', 'hang', 'grin', 1.0, 4]] },
 };
 
-// ---------- CAST (hero ke alawa) — WORLD coords ----------
+// ---------- CAST (hero ke alawa) — BEAT TRACKS (same format as HERO) ----------
 // Cast stands 1.2 m to the hero's LEFT of the counter centre — never directly
 // behind the hero (else only their cap peeks over his head).
+// Payment shots me cast bhi haath badhata hai (reach + lift) — lena-dena dikhe.
 export const CAST = {
   s03a: [
-    { who: 'shopkeeper', x: -0.6, z: -1.9, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
+    { who: 'shopkeeper', s: 1.0, beats: [[0.00, -0.60, -1.90, 'hang', 'hang', 'smile', 0, 0], [0.50, -0.55, -1.85, 'reach', 'hang', 'smile', 0.4, -3], [1.00, -0.50, -1.80, 'reach', 'hang', 'grin', 0.8, -5]] },
   ],
   s04a: [
-    { who: 'stallman', x: 34.4, z: -1.9, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
+    { who: 'stallman', s: 1.0, beats: [[0.00, 34.40, -1.90, 'hang', 'hang', 'smile', 0, 0], [0.50, 34.35, -1.85, 'reach', 'hang', 'smile', 0.4, -3], [1.00, 34.30, -1.80, 'reach', 'hang', 'grin', 0.8, -5]] },
   ],
   s05a: [
-    { who: 'airport', x: -33.2, z: -1.9, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
+    { who: 'airport', s: 1.0, beats: [[0.00, -33.20, -1.90, 'hang', 'hang', 'smile', 0, 0], [0.50, -33.15, -1.85, 'reach', 'hang', 'smile', 0.4, -3], [1.00, -33.10, -1.80, 'reach', 'hang', 'grin', 0.8, -5]] },
   ],
   s06a: [
-    { who: 'receptionist', x: 62.8, z: -1.9, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
+    { who: 'receptionist', s: 1.0, beats: [[0.00, 62.80, -1.90, 'hang', 'hang', 'smile', 0, 0], [0.50, 62.85, -1.85, 'reach', 'hang', 'smile', 0.4, -3], [1.00, 62.90, -1.80, 'reach', 'hang', 'grin', 0.8, -5]] },
   ],
   s08a: [
-    { who: 'shopkeeper', x: -0.6, z: -1.9, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
+    { who: 'shopkeeper', s: 1.0, beats: [[0.00, -0.60, -1.90, 'hang', 'hang', 'smile', 0, 0], [0.50, -0.55, -1.85, 'reach', 'hang', 'smile', 0.4, -3], [1.00, -0.50, -1.80, 'reach', 'hang', 'grin', 0.8, -5]] },
   ],
   s09a: [
-    { who: 'stallman', x: 34.4, z: -1.9, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
+    { who: 'stallman', s: 1.0, beats: [[0.00, 34.40, -1.90, 'hang', 'hang', 'smile', 0, 0], [0.50, 34.35, -1.85, 'reach', 'hang', 'smile', 0.4, -3], [1.00, 34.30, -1.80, 'reach', 'hang', 'grin', 0.8, -5]] },
   ],
   s10a: [
-    { who: 'airport', x: -33.2, z: -1.9, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
+    { who: 'airport', s: 1.0, beats: [[0.00, -33.20, -1.90, 'hang', 'hang', 'smile', 0, 0], [0.50, -33.15, -1.85, 'reach', 'hang', 'smile', 0.4, -3], [1.00, -33.10, -1.80, 'reach', 'hang', 'grin', 0.8, -5]] },
   ],
   s11a: [
-    { who: 'receptionist', x: 62.8, z: -1.9, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
+    { who: 'receptionist', s: 1.0, beats: [[0.00, 62.80, -1.90, 'hang', 'hang', 'smile', 0, 0], [0.50, 62.85, -1.85, 'reach', 'hang', 'smile', 0.4, -3], [1.00, 62.90, -1.80, 'reach', 'hang', 'grin', 0.8, -5]] },
   ],
   s14a: [
-    { who: 'priest', x: -64.8, z: -0.8, s: 1.0, expr: 'smile', R: 'hang', L: 'hang' },
+    { who: 'priest', s: 1.0, beats: [[0.00, -64.80, -0.80, 'hang', 'hang', 'smile', 0, 0], [0.50, -64.75, -0.75, 'point', 'hang', 'smile', 0, -3], [1.00, -64.70, -0.70, 'point', 'hang', 'grin', 0, -5]] },
   ],
   s14b: [
-    { who: 'priest', x: -64.8, z: -0.8, s: 1.0, expr: 'smile', R: 'point', L: 'hang' },
+    { who: 'priest', s: 1.0, beats: [[0.00, -64.80, -0.80, 'point', 'hang', 'smile', 0, 0], [0.50, -64.75, -0.75, 'point', 'hang', 'smile', 0, -3], [1.00, -64.70, -0.70, 'point', 'hang', 'grin', 0, -5]] },
   ],
   s15a: [
-    { who: 'priest', x: -65, z: -0.5, s: 1.0, expr: 'smile', R: 'hang', L: 'hang' },
+    { who: 'priest', s: 1.0, beats: [[0.00, -65.00, -0.50, 'hang', 'hang', 'smile', 0, 0], [0.50, -64.95, -0.45, 'hang', 'hang', 'smile', 0, -3], [1.00, -64.90, -0.40, 'hang', 'hang', 'grin', 0, -3]] },
   ],
   s16a: [
-    { who: 'priest', x: -65, z: -0.5, s: 1.0, expr: 'smile', R: 'hang', L: 'hang' },
+    { who: 'priest', s: 1.0, beats: [[0.00, -65.00, -0.50, 'hang', 'hang', 'smile', 0, 0], [1.00, -64.90, -0.40, 'hang', 'hang', 'smile', 0, -3]] },
   ],
   s17a: [
-    { who: 'priest', x: -65, z: -0.5, s: 1.0, expr: 'smile', R: 'hang', L: 'hang' },
+    { who: 'priest', s: 1.0, beats: [[0.00, -65.00, -0.50, 'hang', 'hang', 'smile', 0, 0], [1.00, -64.90, -0.40, 'hang', 'hang', 'smile', 0, -3]] },
   ],
   s18a: [
-    { who: 'receptionist', x: 62.8, z: -1.9, s: 1.0, expr: 'smile', R: 'reach', L: 'hang' },
+    { who: 'receptionist', s: 1.0, beats: [[0.00, 62.80, -1.90, 'hang', 'hang', 'smile', 0, 0], [1.00, 62.90, -1.80, 'reach', 'hang', 'grin', 0.6, -4]] },
   ],
 };
 
@@ -253,4 +283,38 @@ export const PROP_SHOTS = {
   cashAirport: ['s05a', 's10a'],
   cashHotel: ['s06a', 's11a'],
   waterStream: ['s15a', 's17a'],
+};
+
+// ---------- BEAT-TRACK INTERPRETER (FIX 1 Dec) ----------
+// Beat: [u, x, z, R, L, expr, lift, tilt]. x/z/lift/tilt = LINEAR interp
+// (har frame badlav — smootherstep beat-boundary par ruk jaata tha, wahi 3 fail
+// steps ki wajah thi); R/L/expr = latest beat (switch at beat). step = walk phase:
+// har segment me poore chakkar (legs beat par planted), chalne par hi badhta hai.
+function trackState(beats, u) {
+  const B = beats;
+  let i = 0;
+  while (i < B.length - 2 && u >= B[i + 1][0]) i++;
+  const a = B[i], b = B[i + 1] || a;
+  const span = (b[0] - a[0]) || 1;
+  const t = clamp((u - a[0]) / span);
+  const L = (k) => a[k] + (b[k] - a[k]) * t;
+  let step = 0;
+  for (let j = 0; j < i; j++) {
+    const d = Math.hypot(B[j + 1][1] - B[j][1], B[j + 1][2] - B[j][2]);
+    if (d > 0.05) step += Math.max(1, Math.round(d / 0.5));
+  }
+  const dSeg = Math.hypot(b[1] - a[1], b[2] - a[2]);
+  if (dSeg > 0.05) step += Math.max(1, Math.round(dSeg / 0.5)) * t;
+  let di = 0;
+  for (let j = 0; j < B.length; j++) if (B[j][0] <= u + 1e-6) di = j;
+  const d = B[di];
+  return { x: L(1), z: L(2), R: d[3], L: d[4], expr: d[5], lift: L(6), tilt: L(7), step };
+}
+export const heroState = (id, u) => trackState(HERO[id].beats, u);
+export const castState = (id, who, u) => {
+  const c = (CAST[id] || []).find((e) => e.who === who);
+  if (!c) return null;
+  const st = trackState(c.beats, u);
+  st.s = c.s ?? 1;
+  return st;
 };

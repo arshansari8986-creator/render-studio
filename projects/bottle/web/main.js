@@ -13,7 +13,7 @@ import * as T from './toon.js';
 import { idle, blinkAt, q, clamp, lerp } from './motion.js';
 import * as P from './paint.js';
 import * as Story from './story.js';
-const { TOTAL, shotAt, camFor, HERO, CAST, BOARD_SHOTS, PROP_SHOTS, HAND_PROPS } = Story;
+const { TOTAL, shotAt, camFor, HERO, CAST, BOARD_SHOTS, PROP_SHOTS, HAND_PROPS, heroState, castState } = Story;
 
 const W = 1080, H = 1920, FPS = 30;
 const canvas = document.getElementById('c');
@@ -768,20 +768,19 @@ window.renderFrame = (f) => {
   if (clockHandHour) clockHandHour.rotation.z = -f * 0.002 / 12;
   // bulb flicker (subtle, warm in the evening)
   if (bulbLight) bulbLight.intensity = (ENVS[shot.env].bulb) * (1 + Math.sin(f * 0.08) * 0.08);
-  // HERO — always from the HERO table (CAST never holds the hero).
+  // HERO — beat track: har frame position/lift/tilt/step badalta hai (FIX 1 Dec).
   const H = HERO[shot.id];
+  let heroSt = null;
   if (H) {
-    let hx = H.x, hz = H.z, step = 0;
-    if (H.walk) { hx = H.x + (H.walk[0] - H.x) * u; hz = H.z + (H.walk[1] - H.z) * u; step = u * 2; }
-    drawChar(heroCard, 17, HERO_OUTFIT, H.expr, H.R, H.L, f, cp, hx, 0, hz, H.s, step, H.lift ?? null, H.tilt || 0, null);
+    heroSt = heroState(shot.id, u);
+    drawChar(heroCard, 17, HERO_OUTFIT, heroSt.expr, heroSt.R, heroSt.L, f, cp, heroSt.x, 0, heroSt.z, H.s, heroSt.step, heroSt.lift, heroSt.tilt, null);
   }
   // HAND PROPS — at the hero's hand (arm pose → hand offset in card space;
   // the card faces the camera, so lateral = camera-right, forward = toward camera).
   Object.values(handPropGroups).forEach((g) => { g.visible = false; });
   const HP = HAND_PROPS[shot.id];
-  if (HP && H) {
-    let hx = H.x, hz = H.z;
-    if (H.walk) { hx = H.x + (H.walk[0] - H.x) * u; hz = H.z + (H.walk[1] - H.z) * u; }
+  if (HP && H && heroSt) {
+    const hx = heroSt.x, hz = heroSt.z;
     const fwd = new THREE.Vector3(hx - cp[0], 0, hz - cp[2]).normalize();
     const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
     const yaw = Math.atan2(cp[0] - hx, cp[2] - hz);
@@ -789,8 +788,10 @@ window.renderFrame = (f) => {
     const HAND_POS = { reach: [0.60, 1.29], up: [0.31, 1.41], point: [0.50, 1.11], belly: [0.05, 0.79], hang: [0.22, 0.65], wave: [0.38, 1.35], lift: [0.30, 1.44], shield: [0.22, 0.68], hip: [0.31, 0.77], cross: [0.22, 0.92] };
     for (const { side, kind } of HP) {
       const g = handPropGroups[kind]; if (!g) continue;
-      const pose = side === 'R' ? H.R : H.L;
-      const [lat, ht] = HAND_POS[pose] || HAND_POS.hang;
+      const pose = side === 'R' ? heroSt.R : heroSt.L;
+      const [lat, ht0] = HAND_POS[pose] || HAND_POS.hang;
+      // reach arm lift=1 par haath 0.28 upar jaata hai (painter: 0.62*HH) — prop saath chale.
+      const ht = pose === 'reach' ? ht0 + 0.28 * heroSt.lift : ht0;
       const sgn = side === 'R' ? 1 : -1;
       const latOff = g.userData.latOff || 0;
       g.position.set(hx + right.x * (sgn * lat * hs + latOff) + fwd.x * 0.15, ht * hs + (g.userData.yOff || 0), hz + right.z * (sgn * lat * hs + latOff) + fwd.z * 0.15);
@@ -798,14 +799,13 @@ window.renderFrame = (f) => {
       g.visible = true;
     }
   }
-  // CAST — additive.
+  // CAST — beat tracks (FIX 1 Dec).
   const cast = CAST[shot.id];
   if (cast) {
     for (const c of cast) {
       const card = CARDS[c.who]; if (!card) continue;
-      let cx = c.x, cz = c.z, step = 0;
-      if (c.x2 !== undefined) { cx = c.x + (c.x2 - c.x) * u; cz = c.z + (c.z2 - c.z) * u; step = u * 2; }
-      drawChar(card, SEEDS[c.who] ?? 17, OUTFITS[c.who] ?? HERO_OUTFIT, c.expr || 'neutral', c.R || 'hang', c.L || 'hang', f, cp, cx, 0, cz, c.s ?? 1, step, null, 0, null);
+      const st = castState(shot.id, c.who, u); if (!st) continue;
+      drawChar(card, SEEDS[c.who] ?? 17, OUTFITS[c.who] ?? HERO_OUTFIT, st.expr || 'neutral', st.R || 'hang', st.L || 'hang', f, cp, st.x, 0, st.z, st.s ?? 1, st.step, st.lift, st.tilt, null);
     }
   }
   renderer.render(scene, camera);
