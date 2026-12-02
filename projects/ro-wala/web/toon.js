@@ -2589,6 +2589,7 @@ export const romanFront = (p, key, opts = {}) => {
     }
   };
   const arms = [arm(-1, L), arm(1, R)];
+  arms[0].pose = L; arms[1].pose = R; // v4: drink-hand re-draw needs the pose
   const drawArm = (a) => {
     p.stroke(curve(a.pts[0], a.pts[1], a.pts[2]), 5.2 * u, armCol);
     const [hx, hy] = a.pts[2];
@@ -2755,6 +2756,19 @@ export const romanFront = (p, key, opts = {}) => {
   if (O.brows) for (const s of [-1, 1]) p.ell(cx + 7 * u * facing + s * 14 * u, hc - 20 * u, 11 * u, 5 * u, O.brows, 2 * u);
   if (O.beard) { // re-draw the mouth over the beard for open mouths
     if (expr === "shock" || expr === "snore") p.ell(cx + 8 * u * facing, hc + 22 * u, 6 * u, 7 * u, "#5a1e28", 2 * u);
+  }
+  // v4: 'cheek' (drink) hand — the arm ends ON the face, so the back-arm dot is
+  // painted over by the head fill AND hidden behind the 3D cup (0.08 in front
+  // of the card, centred on the same endpoint). Re-draw the hand dot here,
+  // after the head, offset to the cup's edge (toward the arm side) so it reads
+  // as a grip on the cup instead of a floating cup. (main.js imports toon.js,
+  // not roman.js — this is the live painter; roman.js is an unimported copy.)
+  for (const a of arms) {
+    if (a.pose !== 'cheek') continue;
+    const [hx, hy] = a.pts[2];
+    const side = Math.sign(hx - cx) || 1;
+    p.rot = tilt ? [rad(tilt), cx, hipY] : null; // same frame as the arm pass
+    p.dot(hx + side * 10 * u, hy, 5.5 * u);
   }
   p.rot = null;
   if (arms.some((a) => a.swirl)) { // cuckoo swirl next to the temple
