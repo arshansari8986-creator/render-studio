@@ -1,4 +1,11 @@
-// "Kitaab Wala" — FULL video engine (18 lines, 64.19 s, 17 shots, 1925f @30fps).
+// "Kitaab Wala" — FULL video engine (18 lines, 64.19 s, 33 shots, 1925f @30fps).
+// v2 REBUILD (2 Dec) — Gullak comparison: v1 rejected (same frontal angle
+// 15/17 shots, faces 6-19%, hero only stood, book/cash floated at a stick-arm,
+// 28-55% empty floor, process never live). v2: angle at EVERY cut, 1-3 s shots,
+// big-face close-ups (50%+), hero WORKS every shot (page flip, weighing, cash
+// counting, money changing hands), grip hands + two-handed chest hold,
+// world full and closed, light day -> evening at the twist. Camera STATIC
+// inside each shot — Gullak's camera does NOT glide.
 // PURANA TARIKA (Mirror kit): card characters (toon.js), procedural props,
 // LIT + TEXTURED materials everywhere (NO flat paper surface): every surface =
 // MeshStandardMaterial with a real texture (JPG or paint.js canvas) +
@@ -131,7 +138,7 @@ for (const p of [[-38, 11, -20], [-6, 12.5, -22], [26, 10.5, -18], [36, 12, -24]
 const SET_CENTER = { thela: [0, 0, 0], gali: [32, 0, 0], dukaan: [-32, 0, 0], school: [64, 0, 0], ghar: [-64, 0, 0] };
 const ENVS = {
   day: { fog: [0xd8e8f0, 18, 95], hemi: [0xffffff, 0x9a8a7a, 1.15], sun: [0xfff2e0, 1.9, 5, 16, 4], exp: 1.12, sunDisc: [6, 16, -60, 0xffffff, 0.9], bulb: 0.4 },
-  evening: { fog: [0xe8c098, 16, 85], hemi: [0xffe0b8, 0x8a6a4a, 0.95], sun: [0xff8a3d, 1.8, -12, 5, 6], exp: 1.12, sunDisc: [-16, 7, -60, 0xffb060, 1.2], bulb: 3.2 },
+  evening: { fog: [0xe8c098, 16, 85], hemi: [0xffe0b8, 0x8a6a4a, 0.85], sun: [0xff8a3d, 2.2, -12, 5, 6], exp: 1.12, sunDisc: [-16, 7, -60, 0xffb060, 1.2], bulb: 4.2 },
 };
 let bulbLight, dukaanLight, gharLight;
 const applyEnv = (env, set) => {
@@ -192,6 +199,8 @@ const SET_GROUPS = { thela: thelaGroup, gali: galiGroup, dukaan: dukaanGroup, sc
 let tagBooksGroup, cashPileDukaan, bookPileGali, scaleThela, thelaHandles = [];
 let clockHandMin, clockHandHour;
 let handPropGroups = {};
+// v2 live-process refs: weighing beam + pan book, cash counting, tally, refund note.
+let scaleBeamGroup, scaleBookMesh, countNotesGroup, tallyBoardGroup, passingNoteMesh;
 
 // ---------- TEXT / TAG HELPERS (numbers only as small tags on objects) ----------
 function labelTex(text, bg = '#f2e2c8', fg = '#241726') {
@@ -232,7 +241,7 @@ function coverTex(base, torn) {
   });
 }
 const BOOK_COVERS = ['#7a3a2a', '#2a5a3a', '#2a4a8a', '#8a6a2a', '#6a3a6a', '#3a6a6a', '#a8542f'];
-function bookMesh(scale = 1, cover = '#7a3a2a', tag = null, torn = false) {
+function bookMesh(scale = 1, cover = '#7a3a2a', tag = null, torn = false, tagFlip = false) {
   const grp = new THREE.Group();
   const pages = shadowed(box(0.30, 0.05, 0.22, std({ color: 0xf2e8d0, roughness: 0.9 })));
   pages.position.y = 0.025; grp.add(pages);
@@ -243,22 +252,44 @@ function bookMesh(scale = 1, cover = '#7a3a2a', tag = null, torn = false) {
   const spine = shadowed(box(0.02, 0.06, 0.24, std({ color: cover, roughness: 0.85 })));
   spine.position.set(-0.15, 0.025, 0); grp.add(spine);
   if (tag) {
-    const tm = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.07),
+    const tm = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.09),
       std({ map: labelTex(tag), roughness: 0.9, side: THREE.DoubleSide }));
-    tm.rotation.x = -Math.PI / 2; tm.position.set(0.04, 0.066, 0); grp.add(tm);
+    if (tagFlip) {
+      // v2 fix (round 3): haath me jhuki kitaab par FLAT tag 180° ulta padhta
+      // tha (rotation/canvas flips kaam nahi aaye) — isliye tag ko VERTICAL
+      // khada kiya (standing price card jaisa, jo hamesha seedha padhta hai).
+      tm.rotation.x = 0; tm.position.set(0.04, 0.10, -0.08);
+    } else {
+      tm.rotation.x = -Math.PI / 2; tm.position.set(0.04, 0.068, 0);
+    }
+    grp.add(tm);
   }
   grp.scale.setScalar(scale);
   return grp;
 }
 // open book (two page slabs, V-shaped) — for the examining/flipping shots.
+// v2: pages have TEXT LINES (never blank white — v1 defect) and the page
+// geometry is translated so its inner edge sits at the SPINE (x=0) — the
+// right page rotates around the spine in s06b (visible page-flip).
+function pageTex() {
+  return canvasTex(256, 160, (g, w, h) => {
+    g.fillStyle = '#f2e8d0'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = 'rgba(60,45,30,0.55)'; g.lineWidth = 3;
+    for (let i = 0; i < 9; i++) { const y = 22 + i * 15; g.beginPath(); g.moveTo(18, y); g.lineTo(238 - (i % 3) * 22, y); g.stroke(); }
+    g.strokeStyle = 'rgba(160,40,40,0.5)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(12, 10); g.lineTo(12, h - 10); g.stroke();
+  });
+}
 function bookOpenMesh(scale = 1) {
   const grp = new THREE.Group();
   const cov = shadowed(box(0.62, 0.012, 0.24, std({ color: '#7a3a2a', roughness: 0.85 })));
   cov.position.y = -0.006; grp.add(cov);
-  for (const s of [-1, 1]) {
-    const pg = shadowed(box(0.29, 0.012, 0.22, std({ color: 0xf2e8d0, roughness: 0.9 })));
-    pg.position.set(s * 0.15, 0.02, 0); pg.rotation.z = -s * 0.28; grp.add(pg);
-  }
+  const pgMat = std({ map: pageTex(), roughness: 0.9 });
+  const geoR = new THREE.BoxGeometry(0.29, 0.012, 0.22); geoR.translate(0.145, 0, 0);
+  const geoL = new THREE.BoxGeometry(0.29, 0.012, 0.22); geoL.translate(-0.145, 0, 0);
+  const pgR = shadowed(new THREE.Mesh(geoR, pgMat)); pgR.position.set(0, 0.02, 0); pgR.rotation.z = -0.28; grp.add(pgR);
+  const pgL = shadowed(new THREE.Mesh(geoL, pgMat)); pgL.position.set(0, 0.02, 0); pgL.rotation.z = 0.28; grp.add(pgL);
+  grp.userData.pageR = pgR; grp.userData.pageL = pgL;
   grp.scale.setScalar(scale);
   return grp;
 }
@@ -301,11 +332,19 @@ async function buildWorld() {
   const stoneMat = stoneT ? std({ map: stoneT, roughness: 0.9 }) : fallbackMat(0xcbb894);
   const dirtMat = dirtT ? std({ map: dirtT, roughness: 1 }) : fallbackMat(0x9a7a52);
   const tint = (tex, hex) => tex ? std({ map: tex, color: hex, roughness: 0.95 }) : fallbackMat(hex);
-  // ONE colour: warm old-paper cream + deep green. Cream walls, green trim/canopy.
+  // ONE main colour per place (v2 — v1 me har jagah ek hi cream+green tha):
+  // thela cream+green, gali cream+terracotta, dukaan cream+deep green,
+  // school cream+blue, ghar warm cream+orange evening.
   const plasterCream = tint(plasterT, 0xf0e0c0);
   const plasterGreen = tint(plasterT, 0x8aa878);
   const stoneCream = tint(stoneT, 0xd8c8a8);
   const stoneLane = tint(stoneT, 0xc8b890);
+  const stoneGali = tint(stoneT, 0xa89878);   // gali floor — darker packed stone
+  const stoneSchool = tint(stoneT, 0xc88a6a); // school ground — terracotta-tinted
+  const terracottaMat = std({ color: 0xa8542f, roughness: 0.85 });
+  const terracottaDark = std({ color: 0x7a3a22, roughness: 0.9 });
+  const blueMat = std({ color: 0x2a4a8a, roughness: 0.85 });
+  const blueDark = std({ color: 0x1e3a6a, roughness: 0.9 });
   const greenMat = std({ color: 0x2a5a3a, roughness: 0.85 });
   const greenDark = std({ color: 0x1e4a30, roughness: 0.9 });
   const creamMat = std({ color: 0xf2e2c8, roughness: 0.95 });
@@ -325,12 +364,14 @@ async function buildWorld() {
   const rockModel = await loadModel('rockSmall', 'assets/models/rock-small.glb');
 
   // room shell helper: floor + back wall + side walls + FULL ceiling (indoor).
+  // v2: walls 3.35 tall (ceiling bottom 3.28) — v1 me deewaar 3.1 thi, chhat
+  // ke neeche aasmaan ki slit dikhti thi (dukaan defect).
   function roomShell(g, floorMat, wallMat, ceilMat, withCeiling) {
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(10, 7), floorMat);
     fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0.02, 0.5); fl.receiveShadow = true; g.add(fl);
-    const bw = shadowed(box(10, 3.1, 0.3, wallMat)); bw.position.set(0, 1.55, -2.5); g.add(bw);
+    const bw = shadowed(box(10, 3.35, 0.3, wallMat)); bw.position.set(0, 1.675, -2.5); g.add(bw);
     for (const sx of [-5, 5]) {
-      const sw = shadowed(box(0.3, 3.1, 7, wallMat)); sw.position.set(sx, 1.55, 0.5); g.add(sw);
+      const sw = shadowed(box(0.3, 3.35, 7, wallMat)); sw.position.set(sx, 1.675, 0.5); g.add(sw);
     }
     if (withCeiling) {
       const ce = shadowed(box(10.6, 0.14, 7.6, ceilMat)); ce.position.set(0, 3.35, 0.5); g.add(ce);
@@ -339,7 +380,8 @@ async function buildWorld() {
       }
     }
   }
-  function wallClock(g, x, y, z) {
+  function wallClock(g, x, y, z, r = 0.28) {
+    const cg = new THREE.Group(); cg.position.set(x, y, z); cg.scale.setScalar(r / 0.28); g.add(cg);
     const face = canvasTex(128, 128, (c) => {
       c.fillStyle = '#f5efdc'; c.beginPath(); c.arc(64, 64, 60, 0, Math.PI * 2); c.fill();
       c.strokeStyle = '#241726'; c.lineWidth = 5; c.beginPath(); c.arc(64, 64, 60, 0, Math.PI * 2); c.stroke();
@@ -347,11 +389,11 @@ async function buildWorld() {
       for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; c.beginPath(); c.arc(64 + Math.sin(a) * 50, 64 - Math.cos(a) * 50, 4, 0, Math.PI * 2); c.fill(); }
     });
     const cl = new THREE.Mesh(new THREE.CircleGeometry(0.28, 24), std({ map: face, roughness: 0.8 }));
-    cl.position.set(x, y, z); g.add(cl);
+    cl.position.set(0, 0, 0); cg.add(cl);
     clockHandHour = box(0.02, 0.14, 0.01, std({ color: 0x241726, roughness: 0.8 }));
-    clockHandHour.geometry.translate(0, 0.06, 0); clockHandHour.position.set(x, y, z + 0.02); g.add(clockHandHour);
+    clockHandHour.geometry.translate(0, 0.06, 0); clockHandHour.position.set(0, 0, 0.02); cg.add(clockHandHour);
     clockHandMin = box(0.015, 0.2, 0.01, std({ color: 0x241726, roughness: 0.8 }));
-    clockHandMin.geometry.translate(0, 0.09, 0); clockHandMin.position.set(x, y, z + 0.03); g.add(clockHandMin);
+    clockHandMin.geometry.translate(0, 0.09, 0); clockHandMin.position.set(0, 0, 0.03); cg.add(clockHandMin);
   }
   function hangBulb(g, x, y, z) {
     const cord = shadowed(cyl(0.012, 0.012, 0.86, std({ color: 0x2a2a2e, roughness: 0.9 }), 6));
@@ -418,12 +460,22 @@ async function buildWorld() {
   const loose = bookMesh(1, '#2a5a3a', null, true); loose.position.set(0.35, cartY + 0.06, -0.55); loose.rotation.y = 0.4; thelaGroup.add(loose);
   // tarazu (weighing scale) — only in s03 (raddi past)
   scaleThela = new THREE.Group(); thelaGroup.add(scaleThela); scaleThela.visible = false;
-  const scPole = shadowed(cyl(0.03, 0.03, 0.9, steelMat, 8)); scPole.position.set(-1.5, cartY + 0.45, -0.9); scaleThela.add(scPole);
-  const scBeam = shadowed(box(0.7, 0.03, 0.03, steelMat)); scBeam.position.set(-1.5, cartY + 0.88, -0.9); scaleThela.add(scBeam);
+  // v2 fix (round 2): pole zameen tak (pehle 0.78 m upar hawa me tair raha
+  // tha) + neeche base disc — tarazu ab zameen par khada hai.
+  const scPole = shadowed(cyl(0.03, 0.03, 1.7, steelMat, 8)); scPole.position.set(-1.5, 0.85, -0.9); scaleThela.add(scPole);
+  const scBase = shadowed(cyl(0.14, 0.16, 0.05, steelMat, 12)); scBase.position.set(-1.5, 0.025, -0.9); scaleThela.add(scBase);
+  // v2: beam + pans in one pivot group at the pole top — the beam TIPS (rotates)
+  // when the hero puts a book on the right pan (s03b, live process).
+  scaleBeamGroup = new THREE.Group(); scaleBeamGroup.position.set(-1.5, cartY + 0.88, -0.9); scaleThela.add(scaleBeamGroup);
+  const scBeam = shadowed(box(0.7, 0.03, 0.03, steelMat)); scaleBeamGroup.add(scBeam);
   for (const s of [-1, 1]) {
-    const pan = shadowed(cyl(0.14, 0.1, 0.03, brassMat, 12)); pan.position.set(-1.5 + s * 0.3, cartY + 0.62, -0.9); scaleThela.add(pan);
-    const str = shadowed(cyl(0.008, 0.008, 0.24, steelMat, 6)); str.position.set(-1.5 + s * 0.3, cartY + 0.75, -0.9); scaleThela.add(str);
+    const pan = shadowed(cyl(0.14, 0.1, 0.03, brassMat, 12)); pan.position.set(s * 0.3, -0.26, 0); scaleBeamGroup.add(pan);
+    const str = shadowed(cyl(0.008, 0.008, 0.24, steelMat, 6)); str.position.set(s * 0.3, -0.13, 0); scaleBeamGroup.add(str);
   }
+  scaleBookMesh = bookMesh(0.9, '#2a5a3a'); scaleBookMesh.position.set(0.3, -0.22, 0); scaleBookMesh.visible = false; scaleBeamGroup.add(scaleBookMesh);
+  // v2: the passing note (s11a refund) — one note that flies from the hero's
+  // hand to the kid's hand. Positioned per-frame in renderFrame.
+  passingNoteMesh = cashNote(); passingNoteMesh.visible = false; thelaGroup.add(passingNoteMesh);
   // stool + sack + tree at the street corner
   const stool = shadowed(cyl(0.22, 0.22, 0.06, woodMat, 12)); stool.position.set(2.6, 0.45, 0.9); thelaGroup.add(stool);
   for (const [sx, sz, a] of [[2.45, 0.75, 0.2], [2.75, 0.75, -0.2], [2.6, 1.05, 0]]) {
@@ -442,19 +494,25 @@ async function buildWorld() {
     }
   }
   if (rockModel) { const rk = rockModel.clone(); rk.position.set(5.2, 0, 1.8); rk.scale.setScalar(1.1); thelaGroup.add(rk); }
+  // v2: floor dressing — the thela floor is never empty (v1: 28-55% bare stone).
+  const thMat = shadowed(box(1.6, 0.02, 1.1, std({ map: P.tex(P.weave(24, [140, 30, 32])), roughness: 1 })));
+  thMat.position.set(0.6, 0.04, 2.2); thelaGroup.add(thMat);
+  const thBasket = shadowed(cyl(0.28, 0.2, 0.4, std({ map: P.tex(P.weave(23, [35, 40, 60])), roughness: 1 }), 12));
+  thBasket.position.set(-2.6, 0.2, 1.8); thelaGroup.add(thBasket);
+  bookPile(thelaGroup, -2.6, 0.42, 1.8, 3, BOOK_COVERS); // books stacked in the basket
 
   // ================= GALI (+32, street between houses, outdoor) =================
   galiGroup.position.x = 32;
-  const gaFloor = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), stoneLane);
+  const gaFloor = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), stoneGali);
   gaFloor.rotation.x = -Math.PI / 2; gaFloor.position.set(0, 0.02, 0.5); gaFloor.receiveShadow = true; galiGroup.add(gaFloor);
   for (const sx of [-5.2, 5.2]) {
     const hw = shadowed(box(0.3, 3.0, 8, plasterCream)); hw.position.set(sx, 1.5, 0.5); galiGroup.add(hw);
-    const trim = shadowed(box(0.34, 0.12, 8, greenMat)); trim.position.set(sx, 3.0, 0.5); galiGroup.add(trim);
+    const trim = shadowed(box(0.34, 0.12, 8, terracottaMat)); trim.position.set(sx, 3.0, 0.5); galiGroup.add(trim);
   }
   const gaBack = shadowed(box(10.4, 3.0, 0.3, plasterCream)); gaBack.position.set(0, 1.5, -2.6); galiGroup.add(gaBack);
-  const gaTrim = shadowed(box(10.4, 0.12, 0.34, greenMat)); gaTrim.position.set(0, 3.0, -2.6); galiGroup.add(gaTrim);
+  const gaTrim = shadowed(box(10.4, 0.12, 0.34, terracottaMat)); gaTrim.position.set(0, 3.0, -2.6); galiGroup.add(gaTrim);
   for (const [dx, dz] of [[-3.4, -2.44], [3.4, -2.44]]) {
-    const dr = shadowed(box(0.95, 1.9, 0.06, greenDark)); dr.position.set(dx, 0.95, dz); galiGroup.add(dr);
+    const dr = shadowed(box(0.95, 1.9, 0.06, terracottaDark)); dr.position.set(dx, 0.95, dz); galiGroup.add(dr);
     const wx = dx + (dx > 0 ? -1.6 : 1.6);
     // window: wood frame + cross bars, so it reads as a window, not a black hole.
     const wfr = shadowed(box(1.04, 1.04, 0.04, woodMat)); wfr.position.set(wx, 1.9, dz - 0.02); galiGroup.add(wfr);
@@ -467,10 +525,9 @@ async function buildWorld() {
   bookPileGali = new THREE.Group(); galiGroup.add(bookPileGali); bookPileGali.visible = false;
   bookPile(bookPileGali, -3.4, 0.02, -1.6, 4, BOOK_COVERS);
   bookPile(bookPileGali, 3.4, 0.02, -1.6, 5, BOOK_COVERS);
-  bookPile(bookPileGali, -1.2, 0.02, -2.0, 3, BOOK_COVERS);
+  bookPile(bookPileGali, 0.7, 0.02, -2.0, 3, BOOK_COVERS);
   // a handcart with books at the lane end + a dog? no — a bicycle leaning on the wall
-  const bikeWheel = shadowed(new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.03, 8, 20), std({ color: 0x2a2a2e, roughness: 0.7 })));
-  bikeWheel.position.set(-4.9, 0.34, 1.6); bikeWheel.rotation.y = Math.PI / 2; galiGroup.add(bikeWheel);
+  const bikeWheel = shadowed(new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.03, 8, 20), std({ color: 0x2a2a2e, roughness: 0.7 })));  bikeWheel.position.set(-4.9, 0.34, 1.6); bikeWheel.rotation.y = Math.PI / 2; galiGroup.add(bikeWheel);
   const bikeWheel2 = bikeWheel.clone(); bikeWheel2.position.set(-4.9, 0.34, 2.6); galiGroup.add(bikeWheel2);
   const bikeFrame = strut(new THREE.Vector3(-4.9, 0.34, 1.6), new THREE.Vector3(-4.9, 0.85, 2.1), 0.025, steelMat); galiGroup.add(bikeFrame);
   const bikeFrame2 = strut(new THREE.Vector3(-4.9, 0.34, 2.6), new THREE.Vector3(-4.9, 0.85, 2.1), 0.025, steelMat); galiGroup.add(bikeFrame2);
@@ -479,6 +536,12 @@ async function buildWorld() {
       const gt = grassModel.clone(); gt.position.set(gx, 0, gz); gt.scale.setScalar(1.3); galiGroup.add(gt);
     }
   }
+  // v2: floor dressing — the lane floor is never empty.
+  const gaMat = shadowed(box(1.6, 0.02, 1.1, std({ map: P.tex(P.weave(24, [140, 30, 32])), roughness: 1 })));
+  gaMat.position.set(0, 0.04, 2.4); galiGroup.add(gaMat);
+  const gaPot = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), clayMat));
+  gaPot.scale.set(1, 1.1, 1); gaPot.position.set(-4.6, 0.26, 2.6); galiGroup.add(gaPot);
+  bookPile(galiGroup, 4.4, 0.02, 2.2, 3, BOOK_COVERS); // books left at a door
 
   // ================= DUKAAN (-32, indoor bookshop) =================
   dukaanGroup.position.x = -32;
@@ -502,21 +565,42 @@ async function buildWorld() {
   }
   cashPileDukaan = cashStackMesh(6); cashPileDukaan.position.set(1.1, counterTopY + 0.05, -0.8); cashPileDukaan.visible = false; dukaanGroup.add(cashPileDukaan);
   // two books on the counter with price tags — ₹170 (sarkari) and ₹400 (private) — s12 only
+  // v2: books closer together (both fit a phone close-up) + BIG standing cards.
   tagBooksGroup = new THREE.Group(); dukaanGroup.add(tagBooksGroup); tagBooksGroup.visible = false;
-  const tb1 = bookMesh(1.15, '#2a4a8a', '₹170'); tb1.position.set(-0.9, counterTopY + 0.06, -0.9); tb1.rotation.y = 0.15; tagBooksGroup.add(tb1);
-  const tb2 = bookMesh(1.15, '#a8542f', '₹400'); tb2.position.set(0.8, counterTopY + 0.06, -0.9); tb2.rotation.y = -0.2; tagBooksGroup.add(tb2);
+  const tb1 = bookMesh(1.15, '#2a4a8a', '₹170'); tb1.position.set(-0.35, counterTopY + 0.06, -0.9); tb1.rotation.y = 0.15; tagBooksGroup.add(tb1);
+  const tb2 = bookMesh(1.15, '#a8542f', '₹400'); tb2.position.set(0.35, counterTopY + 0.06, -0.9); tb2.rotation.y = -0.2; tagBooksGroup.add(tb2);
   // price cards standing on the counter behind each book (vertical = readable
   // from a front camera; a flat tag on a flat book is edge-on and invisible).
-  for (const [cx, txt] of [[-0.9, '₹170'], [0.8, '₹400']]) {
-    const card = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.11),
+  for (const [cx, txt] of [[-0.35, '₹170'], [0.35, '₹400']]) {
+    const card = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.19),
       std({ map: labelTex(txt), roughness: 0.9, side: THREE.DoubleSide }));
-    card.position.set(cx, counterTopY + 0.12, -1.1); card.rotation.x = -0.12; tagBooksGroup.add(card);
+    card.position.set(cx, counterTopY + 0.16, -1.1); card.rotation.x = -0.12; tagBooksGroup.add(card);
     const stand = shadowed(box(0.2, 0.012, 0.05, woodMat)); stand.position.set(cx, counterTopY + 0.06, -1.1); tagBooksGroup.add(stand);
   }
+  // v2: cash counting (s15a) — 10 notes that hop one by one from the left pile
+  // to the right pile on the counter; and the tally board (s15b) ₹40,000.
+  countNotesGroup = new THREE.Group(); dukaanGroup.add(countNotesGroup); countNotesGroup.visible = false;
+  const countNotes = [];
+  for (let i = 0; i < 10; i++) { const n = cashNote(); n.position.set(-0.35, counterTopY + 0.06 + i * 0.024, -0.7); countNotesGroup.add(n); countNotes.push(n); }
+  countNotesGroup.userData.notes = countNotes; countNotesGroup.userData.topY = counterTopY;
+  // v2: tally board hero ke LEFT (x -0.95) — pehle centre (x 0.2) par tha aur
+  // hero ke chehre ke saamne aa kar use chhupa raha tha.
+  tallyBoardGroup = new THREE.Group(); tallyBoardGroup.position.set(-0.95, counterTopY + 0.25, -1.05); tallyBoardGroup.rotation.x = -0.12; dukaanGroup.add(tallyBoardGroup); tallyBoardGroup.visible = false;
+  const tb = shadowed(box(0.7, 0.45, 0.02, woodMat)); tallyBoardGroup.add(tb);
+  const tbFace = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.37), std({ map: labelTex('₹40,000', '#f2e2c8', '#2a5a3a'), roughness: 0.9 }));
+  tbFace.position.z = 0.012; tallyBoardGroup.add(tbFace);
   // a stack of books on the counter (always there)
   bookPile(dukaanGroup, -1.4, counterTopY + 0.05, -0.9, 4, BOOK_COVERS);
-  wallClock(dukaanGroup, -1.5, 2.45, -2.32);
+  // v2 fix (round 3): chhoti ghadi (r 0.19) shelf ke beech wale gap me
+  // (y 1.65, x 0.5) — pehle x 0.9 par thi, isliye s12b me right kinare par
+  // aadhi kati dikhti thi; ab poori frame ke andar hai.
+  wallClock(dukaanGroup, 0.5, 1.65, -2.32, 0.19);
   bulbLight = hangBulb(dukaanGroup, -1.2, 2.42, -1.0);
+  // v2: floor dressing — rug + crate with books, so the dukaan floor is full.
+  const duRug = shadowed(box(2.4, 0.02, 1.5, std({ map: P.tex(P.weave(24, [60, 90, 50])), roughness: 1 })));
+  duRug.position.set(0.5, 0.04, 2.0); dukaanGroup.add(duRug);
+  const crate = shadowed(box(0.7, 0.5, 0.5, woodMat)); crate.position.set(3.6, 0.25, 2.0); dukaanGroup.add(crate);
+  bookPile(dukaanGroup, 3.6, 0.52, 2.0, 3, BOOK_COVERS);
   const stool2 = shadowed(cyl(0.22, 0.22, 0.06, woodMat, 12)); stool2.position.set(2.8, 0.45, 0.8); dukaanGroup.add(stool2);
   for (const [sx, sz, a] of [[2.65, 0.65, 0.2], [2.95, 0.65, -0.2], [2.8, 0.95, 0]]) {
     const leg = shadowed(cyl(0.03, 0.03, 0.45, woodMat, 8)); leg.position.set(sx, 0.22, sz); leg.rotation.z = a; dukaanGroup.add(leg);
@@ -528,18 +612,18 @@ async function buildWorld() {
 
   // ================= SCHOOL (+64, school gate, outdoor) =================
   schoolGroup.position.x = 64;
-  const scFloor = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), stoneCream);
+  const scFloor = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), stoneSchool);
   scFloor.rotation.x = -Math.PI / 2; scFloor.position.set(0, 0.02, 0.5); scFloor.receiveShadow = true; schoolGroup.add(scFloor);
-  // school wall (cream + green top) — TWO segments with a real GATE GAP between
+  // school wall (cream + blue top) — TWO segments with a real GATE GAP between
   // them (a solid wall hid the iron bars inside it); pillars frame the gap.
   for (const wx of [-3.6, 3.6]) {
     const seg = shadowed(box(4.8, 2.6, 0.3, plasterCream)); seg.position.set(wx, 1.3, -2.5); schoolGroup.add(seg);
   }
   const gateStep = shadowed(box(2.6, 0.08, 0.5, stoneCream)); gateStep.position.set(0, 0.04, -2.5); schoolGroup.add(gateStep);
-  const scTrim = shadowed(box(12, 0.14, 0.34, greenMat)); scTrim.position.set(0, 2.66, -2.5); schoolGroup.add(scTrim);
+  const scTrim = shadowed(box(12, 0.14, 0.34, blueMat)); scTrim.position.set(0, 2.66, -2.5); schoolGroup.add(scTrim);
   for (const gx of [-1.2, 1.2]) {
-    const pillar = shadowed(box(0.4, 2.9, 0.4, tint(plasterT, 0x8aa878))); pillar.position.set(gx, 1.45, -2.5); schoolGroup.add(pillar);
-    const cap = shadowed(box(0.5, 0.12, 0.5, greenDark)); cap.position.set(gx, 2.95, -2.5); schoolGroup.add(cap);
+    const pillar = shadowed(box(0.4, 2.9, 0.4, tint(plasterT, 0x7a9ac8))); pillar.position.set(gx, 1.45, -2.5); schoolGroup.add(pillar);
+    const cap = shadowed(box(0.5, 0.12, 0.5, blueDark)); cap.position.set(gx, 2.95, -2.5); schoolGroup.add(cap);
   }
   for (let i = 0; i < 7; i++) {
     const bar = shadowed(cyl(0.03, 0.03, 2.2, steelMat, 8)); bar.position.set(-0.9 + i * 0.3, 1.1, -2.5); schoolGroup.add(bar);
@@ -568,6 +652,18 @@ async function buildWorld() {
       const gt = grassModel.clone(); gt.position.set(gx, 0, gz); gt.scale.setScalar(1.3); schoolGroup.add(gt);
     }
   }
+  // v2: the school ground is a real playground, not an empty dirt field.
+  for (let i = 0; i < 4; i++) {
+    const sq = shadowed(box(0.5, 0.02, 0.5, i % 2 ? creamMat : std({ color: 0xc22f3d, roughness: 0.9 })));
+    sq.position.set(-0.3 + (i % 2) * 0.55, 0.04, 0.9 + Math.floor(i / 2) * 0.55); schoolGroup.add(sq);
+  }
+  bookPile(schoolGroup, 0.7, 0.02, 1.2, 3, BOOK_COVERS); // books left on the ground
+  const scMatka = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), clayMat));
+  scMatka.scale.set(1, 1.15, 1); scMatka.position.set(-3.8, 0.3, 2.4); schoolGroup.add(scMatka);
+  // notice board on the school wall (blue, like the trim)
+  const nb = shadowed(box(1.0, 0.7, 0.05, blueMat)); nb.position.set(2.6, 1.9, -2.32); schoolGroup.add(nb);
+  const nbFace = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.6), std({ map: labelTex('SCHOOL', '#f2e2c8', '#2a4a8a'), roughness: 0.9 }));
+  nbFace.position.set(2.6, 1.9, -2.29); schoolGroup.add(nbFace);
 
   // ================= GHAR (-64, house interior, evening) =================
   gharGroup.position.x = -64;
@@ -619,12 +715,28 @@ async function buildWorld() {
   // steel glass + plate on the floor (lived-in, bases touch the floor)
   const glass = shadowed(cyl(0.06, 0.05, 0.12, steelMat, 12)); glass.position.set(1.4, 0.06, 1.8); gharGroup.add(glass);
   const plate = shadowed(cyl(0.16, 0.16, 0.02, steelMat, 14)); plate.position.set(1.7, 0.02, 1.9); gharGroup.add(plate);
+  // v2: ghar is furnished, not one bed + one shelf.
+  const lowTable = shadowed(box(0.9, 0.06, 0.6, woodMat)); lowTable.position.set(1.2, 0.35, 1.2); gharGroup.add(lowTable);
+  for (const [lx, lz] of [[0.85, 1.0], [1.55, 1.0], [0.85, 1.4], [1.55, 1.4]]) {
+    const leg = shadowed(box(0.06, 0.35, 0.06, woodMat)); leg.position.set(lx, 0.17, lz); gharGroup.add(leg);
+  }
+  const lamp = shadowed(cyl(0.09, 0.12, 0.18, clayMat, 10)); lamp.position.set(1.2, 0.47, 1.2); gharGroup.add(lamp);
+  const clothes = shadowed(box(0.5, 0.12, 0.4, std({ color: 0x2a4a8a, roughness: 1 }))); clothes.position.set(-2.0, 0.52, 0.6); gharGroup.add(clothes);
+  const clothes2 = shadowed(box(0.45, 0.1, 0.35, std({ color: 0xc22f3d, roughness: 1 }))); clothes2.position.set(-1.95, 0.63, 0.6); gharGroup.add(clothes2);
+  const rug2 = shadowed(box(1.4, 0.02, 0.9, std({ map: P.tex(P.weave(24, [60, 50, 40])), roughness: 1 })));
+  rug2.position.set(-1.5, 0.04, 2.2); gharGroup.add(rug2);
+  const gshelf = shadowed(box(1.4, 0.05, 0.28, woodMat)); gshelf.position.set(-2.6, 1.6, -2.28); gharGroup.add(gshelf);
+  for (const [px, pr] of [[-3.0, 0.14], [-2.6, 0.18], [-2.2, 0.12]]) {
+    const pot = shadowed(new THREE.Mesh(new THREE.SphereGeometry(pr, 12, 10), clayMat));
+    pot.scale.set(1, 1.1, 1); pot.position.set(px, 1.63 + pr * 1.1, -2.28); gharGroup.add(pot);
+  }
+  const broom = strut(new THREE.Vector3(4.6, 0.9, -1.8), new THREE.Vector3(4.6, 0.1, -1.6), 0.02, woodMat); gharGroup.add(broom);
 
   // ---------- HAND PROPS (held in the hero's hands, placed per-frame) ----------
   handPropGroups.book = bookMesh(1, '#7a3a2a');
   handPropGroups.bookTorn = bookMesh(1.15, '#2a5a3a', null, true);
   handPropGroups.bookOpen = bookOpenMesh(1);
-  handPropGroups.book100 = bookMesh(1.15, '#7a3a2a', '₹100');
+  handPropGroups.book100 = bookMesh(1.15, '#7a3a2a', '₹100', false, true);
   handPropGroups.cashStack = cashStackMesh(4);
   handPropGroups.cashSingle = cashStackMesh(1);
   for (const g of Object.values(handPropGroups)) { g.visible = false; scene.add(g); }
@@ -668,18 +780,20 @@ class Card {
 // VALID toon expressions ONLY (FACE table in toon.js). Anything else = crash.
 const VALID_EXPRS = ['neutral', 'stern', 'grin', 'laugh', 'whistle', 'nervous', 'shock', 'relief', 'dazed', 'pained', 'smile', 'lick', 'stubborn'];
 const EXPR_FALLBACK = { determined: 'stern', proud: 'smile', curious: 'neutral', sad: 'pained', wonder: 'shock' };
-function drawChar(card, seed, outfit, expr, R, L, f, camPos, x, y, z, s = 1.03, step = 0, lift = null, tilt = 0, mouth = null) {
+function drawChar(card, seed, outfit, expr, R, L, f, camPos, x, y, z, s = 1.03, step = 0, lift = null, tilt = 0, mouth = null, grip = null) {
   expr = EXPR_FALLBACK[expr] || expr;
   if (!VALID_EXPRS.includes(expr)) expr = 'neutral';
   const idl = idle(f, seed), blink = blinkAt(f, seed);
   const liftQ = lift === null ? '' : q(lift, 1);
   const tiltBody = Math.round(idl.tilt + tilt * 3);
   const tiltHead = Math.round(idle(f, seed + 2).headTilt + tilt * 6);
-  const key = `${seed}|${expr}|${R}|${L}|${blink}|${q(idl.bob, 2)}|${tiltBody}|${q(step, 2)}|${liftQ}|${mouth || ''}`;
+  const gripQ = grip ? (grip.R ? 'R' : '') + (grip.L ? 'L' : '') : '';
+  const key = `${seed}|${expr}|${R}|${L}|${blink}|${q(idl.bob, 2)}|${tiltBody}|${q(step, 2)}|${liftQ}|${mouth || ''}|${gripQ}`;
   card.draw(key, (p) => {
     T.romanFront(p, outfit, {
       seed, expr, R, L, blink, bob: q(idl.bob, 2), tilt: tiltBody,
       headTilt: tiltHead, wv: f * 0.18, step, lift: lift === null ? 0 : lift, mouth,
+      gripR: !!(grip && grip.R), gripL: !!(grip && grip.L),
     });
   });
   card.place(x, y, z, camPos, s);
@@ -720,10 +834,33 @@ window.renderFrame = (f) => {
   tagBooksGroup.visible = PROP_SHOTS.tagBooks.includes(shot.id);
   cashPileDukaan.visible = PROP_SHOTS.cashPileDukaan.includes(shot.id);
   bookPileGali.visible = PROP_SHOTS.bookPileGali.includes(shot.id);
+  tallyBoardGroup.visible = PROP_SHOTS.tallyBoard.includes(shot.id);
+  countNotesGroup.visible = PROP_SHOTS.countNotes.includes(shot.id);
+  passingNoteMesh.visible = PROP_SHOTS.passingNote.includes(shot.id);
+  // v2 live process: s03b — the beam TIPS as the book lands on the right pan.
+  if (scaleBeamGroup) {
+    scaleBeamGroup.rotation.z = shot.id === 's03b' ? -0.14 * clamp((u - 0.35) / 0.3) : 0;
+    if (scaleBookMesh) scaleBookMesh.visible = shot.id === 's03b' && u > 0.4;
+  }
+  // v2 live process: s15a — notes hop one by one from the left pile to the
+  // right pile on the counter (10 notes across the shot).
+  if (countNotesGroup && countNotesGroup.visible) {
+    const notes = countNotesGroup.userData.notes || [];
+    const topY = countNotesGroup.userData.topY || 0.95;
+    const counted = Math.floor(u * 10);
+    const frac = u * 10 - counted;
+    notes.forEach((n, i) => {
+      if (i < counted) { n.position.set(0.35, topY + 0.06 + i * 0.024, -0.7); n.rotation.y = 0.05 * i; }
+      else if (i === counted && counted < 10) {
+        n.position.set(-0.35 + 0.7 * frac, topY + 0.06 + 0.28 * Math.sin(Math.PI * frac), -0.7);
+        n.rotation.y = frac * 0.8;
+      } else { n.position.set(-0.35, topY + 0.06 + (i - counted) * 0.024, -0.7); n.rotation.y = 0; }
+    });
+  }
   // FIX 2 Dec: the thela handles stick toward the camera and are cut at the
-  // frame edges in the s05 close-up (left handle diagonal, right handle end-on
-  // = the "cut log" at bottom-right). Hidden in s05 only.
-  thelaHandles.forEach((h) => { h.visible = shot.id !== 's05'; });
+  // frame edges in the close-ups (left handle diagonal, right handle end-on
+  // = the "cut log" at bottom-right). Hidden in the close-ups only (v2 list).
+  thelaHandles.forEach((h) => { h.visible = !['s01a', 's03b', 's04b', 's05a', 's05b', 's11a'].includes(shot.id); });
   // clock — slow tick
   if (clockHandMin) clockHandMin.rotation.z = -f * 0.002;
   if (clockHandHour) clockHandHour.rotation.z = -f * 0.002 / 12;
@@ -735,7 +872,13 @@ window.renderFrame = (f) => {
   if (H) {
     heroSt = heroState(shot.id, u);
     const mouthHero = SPEAK.hero.includes(shot.id) ? envMouth(f) : null;
-    drawChar(heroCard, 17, HERO_OUTFIT, heroSt.expr, heroSt.R, heroSt.L, f, cp, heroSt.x, 0, heroSt.z, H.s, heroSt.step, heroSt.lift, heroSt.tilt, mouthHero);
+    // v2 GRIP: jis haath me prop hai, us haath par bada skin blob + ungliyan.
+    const HP0 = HAND_PROPS[shot.id] || [];
+    const gripHero = {
+      R: HP0.some((p) => p.side === 'R') && !(shot.id === 's03b' && u > 0.4),
+      L: HP0.some((p) => p.side === 'L'),
+    };
+    drawChar(heroCard, 17, HERO_OUTFIT, heroSt.expr, heroSt.R, heroSt.L, f, cp, heroSt.x, 0, heroSt.z, H.s, heroSt.step, heroSt.lift, heroSt.tilt, mouthHero, gripHero);
   }
   // HAND PROPS — at the hero's hand (arm pose → hand offset in card space;
   // the card faces the camera, so lateral = camera-right, forward = toward camera).
@@ -758,15 +901,74 @@ window.renderFrame = (f) => {
       const pose = side === 'R' ? heroSt.R : heroSt.L;
       const [lat, ht0] = HAND_POS[pose] || HAND_POS.hang;
       let ht = pose === 'reach' ? ht0 + 0.28 * heroSt.lift : ht0;
-      // FIX 2 Dec (s05 only): the 'reach' book sat 0.08 world above the drawn
+      // FIX 2 Dec (s05a): the 'reach' book sat 0.08 world above the drawn
       // hand (measured at f555: hand y 1.925, book y 2.009) — lower it onto the hand.
-      if (shot.id === 's05' && pose === 'reach') ht -= 0.062;
+      if (shot.id === 's05a' && pose === 'reach') ht -= 0.062;
+      // v2: s03b — the book leaves the hand onto the scale pan at u>0.4
+      // (the scale's own book appears there at the same moment).
+      if (shot.id === 's03b' && kind === 'book' && u > 0.4) continue;
       const sgn = side === 'R' ? 1 : -1;
       const latOff = g.userData.latOff || 0;
       g.position.set(hx + right.x * (sgn * lat * hs + latOff) - fwd.x * 0.12, ht * hs + (g.userData.yOff || 0), hz + right.z * (sgn * lat * hs + latOff) - fwd.z * 0.12);
-      const tiltX = (TILT[pose] ?? 0.5) + (kind === 'bookOpen' ? 0.15 : 0) + (kind.startsWith('cash') ? 0.1 : 0);
+      // v2: belly-held books lean 0.35 extra toward the camera — a flat book
+      // at the chest is edge-on from the front; tilted, its cover reads.
+      const tiltX = (TILT[pose] ?? 0.5) + (kind === 'bookOpen' ? 0.15 : 0) + (kind.startsWith('cash') ? 0.1 : 0) + (kind.startsWith('book') && pose === 'belly' ? 0.35 : 0);
       g.rotation.set(tiltX, yaw, g.userData.tiltZ || 0);
+      // v2: s08 — the ₹100 book travels from the hero's hand to the kid's
+      // hand across the shot (money/book changes hands).
+      if (shot.id === 's08' && kind === 'book100') {
+        const kidSt = castState('s08', 'bachcha', u);
+        if (kidSt) {
+          const t = clamp((u - 0.45) / 0.4);
+          // v2 fix: kid's hand z +0.12 (camera ki taraf) — pehle -0.12 tha,
+          // isliye kitaab bachche ke card ke peeche chhup jaati thi.
+          const kx = kidSt.x + 0.45, ky = (1.29 + 0.28 * kidSt.lift) * 0.75, kz = kidSt.z + 0.12;
+          g.position.x += (kx - g.position.x) * t;
+          g.position.y += (ky - g.position.y) * t + 0.06 * Math.sin(Math.PI * t);
+          g.position.z += (kz - g.position.z) * t;
+        }
+      }
       g.visible = true;
+    }
+    // v2 live process: s06b — the right page FLIPS over the spine mid-shot.
+    if (handPropGroups.bookOpen) {
+      const pg = handPropGroups.bookOpen.userData.pageR;
+      if (pg) {
+        const flip = shot.id === 's06b' ? clamp((u - 0.15) / 0.55) : 0;
+        const e = flip * flip * (3 - 2 * flip);
+        pg.rotation.z = -0.28 - e * 2.58;
+      }
+    }
+    // v2 live process: s11a — the refund note flies from the hero's hand to
+    // the kid's hand across the shot.
+    // v2: s11b — the kid still holds the note up (continuity from s11a).
+    if (passingNoteMesh && shot.id === 's11b') {
+      const kidSt = castState('s11b', 'bachcha', u);
+      if (kidSt) {
+        // kid's L 'up' hand (hero se door taraf): lat -0.31, ht 1.41 (x s 0.75), card se aage.
+        const kx = kidSt.x - 0.25, ky = 1.41 * 0.75, kz = kidSt.z + 0.12;
+        passingNoteMesh.position.set(kx, ky, kz);
+        passingNoteMesh.rotation.y = Math.atan2(cp[0] - kx, cp[2] - kz);
+        passingNoteMesh.rotation.x = 0.5;
+      }
+    }
+    if (passingNoteMesh && shot.id === 's11a') {
+      const kidSt = castState('s11a', 'bachcha', u);
+      if (kidSt) {
+        const t = clamp((u - 0.25) / 0.5);
+        // v2 fix (round 3): note hero ke seene se shuru hota hai (belly haath,
+        // lat 0.05, ht 0.79) — pehle 'up' haath se tha, isliye note chehre ke
+        // upar se ud kar aankh par aa raha tha. Arc 0.18 se note khuli
+        // kitaab ke upar se hokar bachche ke haath tak jaata hai.
+        // v2 fix (round 4): note ka z heroSt.z + 0.20 (kitaab/card se AAGE) —
+        // pehle kidSt.z + 0.12 tha, isliye note khuli kitaab ke PEECHE chhup
+        // gaya tha aur f1170 me dikha hi nahi.
+        const hx0 = heroSt.x - 0.07, hy0 = 0.79 * (H.s || 1), hz0 = heroSt.z + 0.20;
+        const kx = kidSt.x + 0.45, ky = (1.29 + 0.28 * kidSt.lift) * 0.75, kz = heroSt.z + 0.20;
+        passingNoteMesh.position.set(hx0 + (kx - hx0) * t, hy0 + (ky - hy0) * t + 0.18 * Math.sin(Math.PI * t), hz0 + (kz - hz0) * t);
+        passingNoteMesh.rotation.y = Math.atan2(cp[0] - passingNoteMesh.position.x, cp[2] - passingNoteMesh.position.z);
+        passingNoteMesh.rotation.x = 0.5;
+      }
     }
   }
   // CAST — beat tracks.
