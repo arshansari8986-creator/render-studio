@@ -184,6 +184,7 @@ const gharHeroGroup = new THREE.Group(); scene.add(gharHeroGroup);
 const SET_GROUPS = { ghar1: ghar1Group, dukaan: dukaanGroup, ghar2: ghar2Group, sadak: sadakGroup, gharHero: gharHeroGroup };
 let clockHands = [];
 let handPropGroups = {};
+let tallyMesh = null; // hisaab tally board — only in s29/s30 (else it spoils the reveal)
 
 // ---------- CASH (same as Bottle — notes in hand, never on a board) ----------
 const cashMat = std({ color: 0x4a7a3a, roughness: 0.85 });
@@ -192,10 +193,24 @@ function cashNote() {
   const n = shadowed(box(0.26, 0.02, 0.15, cashMat));
   return n;
 }
-function cashStackMesh(n) {
+function denomTexture(text) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 96;
+  const x = c.getContext('2d');
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, 256, 96);
+  x.fillStyle = '#1c5a34'; x.font = 'bold 56px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(text, 128, 52);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function cashStackMesh(n, label) {
   const g = new THREE.Group();
-  for (let i = 0; i < n; i++) { const m = cashNote(); m.position.y = i * 0.022; g.add(m); }
-  const band = box(0.05, 0.03 + n * 0.022, 0.16, cashBand); band.position.y = (n * 0.022) / 2; g.add(band);
+  // v2 GRIP FIX: stack CENTRED on its origin (v1 notes sat at y=0..0.066, so the
+  // hand dot showed BELOW the stack and the stack floated above the hand).
+  for (let i = 0; i < n; i++) { const m = cashNote(); m.position.y = (i - (n - 1) / 2) * 0.022; g.add(m); }
+  const band = box(0.05, 0.03 + n * 0.022, 0.16, cashBand); band.position.y = 0; g.add(band);
+  if (label) {
+    const tag = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.075), new THREE.MeshBasicMaterial({ map: denomTexture(label) }));
+    tag.position.set(0, 0, 0.082); g.add(tag);
+  }
   return g;
 }
 
@@ -420,6 +435,12 @@ async function buildWorld() {
   fol1.scale.set(1, 1.3, 1); fol1.position.set(-3.9, 0.75, 1.2); ghar1Group.add(fol1);
   wallClock(ghar1Group, 3.4, 2.45, -2.32);
   bulbOnCeiling(ghar1Group, -2.4, -1.5);
+  // v2 DIP STAND: a tall pedestal with a glass of water — the hero dips the
+  // probe into it (s=1.2, R 'reach' lift 0: hand 1.61, probe tip 1.36, inside
+  // the glass 1.27–1.38). The table glasses are too low for the card's hand.
+  const dipCol = shadowed(box(0.35, 1.22, 0.35, woodMat)); dipCol.position.set(-1.5, 0.61, 0.5); ghar1Group.add(dipCol);
+  const dipTop = shadowed(box(0.45, 0.05, 0.45, woodMat)); dipTop.position.set(-1.5, 1.25, 0.5); ghar1Group.add(dipTop);
+  const dipGlass = glassMesh(); dipGlass.position.set(-1.5, 1.325, 0.43); ghar1Group.add(dipGlass);
 
   // ================= DUKAAN (+32, halka neela-grey, indoor — old RO repair shop) =================
   dukaanGroup.position.x = 32;
@@ -509,6 +530,25 @@ async function buildWorld() {
   stDoor.position.set(0.5, 0.95, -2.33); sadakGroup.add(stDoor);
   const stWin = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), glassMat);
   stWin.position.set(-1.5, 1.9, -2.33); sadakGroup.add(stWin);
+  // v2 WINDOW FIX: the bare glass plane read as a blank light-grey rectangle
+  // (f_020) — dark backing + muntin bars make it a window with panes.
+  const winBack = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), std({ color: 0x1a2a33, roughness: 0.9 }));
+  winBack.position.set(-1.5, 1.9, -2.36); sadakGroup.add(winBack);
+  for (const [bw, bh, bx, by] of [[0.05, 0.8, -1.5, 1.9], [0.8, 0.05, -1.5, 1.9]]) {
+    const bar = shadowed(box(bw, bh, 0.03, woodMat)); bar.position.set(bx, by, -2.31); sadakGroup.add(bar);
+  }
+  // v2 STREET FIX: background houses BEHIND the back wall close the horizon
+  // (v1: a freestanding wall under open sky, flat blue void above it).
+  // v2b: houses TALLER (6–6.4 m) — from a LOW camera the 4.4 m houses were
+  // barely a strip above the wall and the frame top was flat blue sky.
+  for (const [hx, hy, hz, hw, hh, hd, hc] of [[-4, 3.0, -7, 3.5, 6, 3, 0xc47a4a], [0.5, 2.8, -8, 4, 5.6, 3, 0xd8a85a], [4.5, 3.2, -7, 3, 6.4, 3, 0x7aa8c8]]) {
+    const hb = shadowed(box(hw, hh, hd, std({ color: hc, roughness: 0.95 }))); hb.position.set(hx, hy, hz); sadakGroup.add(hb);
+    const par = shadowed(box(hw + 0.2, 0.25, hd + 0.2, std({ color: 0x8a6a4a, roughness: 0.95 }))); par.position.set(hx, hy + hh / 2 + 0.12, hz); sadakGroup.add(par);
+    for (const [wx, wy] of [[-hw / 4, hy + 0.6], [hw / 4, hy + 0.6], [-hw / 4, hy - 0.8], [hw / 4, hy - 0.8]]) {
+      const wp = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.6), std({ color: 0x1a2a33, roughness: 0.9 }));
+      wp.position.set(hx + wx, wy, hz + hd / 2 + 0.02); sadakGroup.add(wp);
+    }
+  }
   // left house facade (blue) with door + window
   const facL = shadowed(box(0.3, 3.1, 7, plasterGhar1)); facL.position.set(-5, 1.55, 0.5); sadakGroup.add(facL);
   const doorL = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 1.9), std({ color: 0x2a4a6a, roughness: 0.7 }));
@@ -556,6 +596,44 @@ async function buildWorld() {
   if (rockModel) {
     const rk = rockModel.clone(); rk.position.set(5.2, 0, 1.8); rk.scale.setScalar(1.1); sadakGroup.add(rk);
   }
+  // v2 FLOOR FIX: the lane floor was 45% empty grey — crates, sacks, a water
+  // drum, a bucket by the pump and a woven mat fill it.
+  for (const [cx, cz, cs] of [[-2.5, 1.8, 0.5], [3.5, 2.0, 0.45], [-3.4, -0.6, 0.4]]) {
+    const cr = shadowed(box(cs, cs, cs, woodMat)); cr.position.set(cx, cs / 2, cz); cr.rotation.y = 0.3; sadakGroup.add(cr);
+  }
+  for (const [sx, sz] of [[-3.2, 2.2], [2.2, 2.4]]) {
+    const sk = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), std({ color: 0xb89a6a, roughness: 1 })));
+    sk.scale.y = 0.75; sk.position.set(sx, 0.24, sz); sadakGroup.add(sk);
+  }
+  const drum = shadowed(cyl(0.32, 0.32, 0.9, std({ color: 0x2a5a8a, metalness: 0.3, roughness: 0.5 }), 12));
+  drum.position.set(3.8, 0.45, -0.5); sadakGroup.add(drum);
+  const bucket = shadowed(cyl(0.16, 0.12, 0.3, std({ color: 0x8a2a2a, roughness: 0.7 }), 10));
+  bucket.position.set(2.3, 0.15, -1.2); sadakGroup.add(bucket);
+  // v2b: mat moved to mid-lane and smaller — at (0, 2.2) it filled the HIGH
+  // camera's foreground as a flat ochre slab.
+  const mat = shadowed(box(1.8, 0.02, 0.7, std({ color: 0x9a7a4a, roughness: 1 }))); mat.position.set(-1.0, 0.03, 1.0); sadakGroup.add(mat);
+  // v2 TALLY CHART (hisaab as a big object, not a written equation): "HAR GHAR
+  // ₹150" + 80 dots + big "₹12,000" on a standing board at the lane's right side.
+  const tallyTex = canvasTex(512, 384, (c) => {
+    c.fillStyle = '#f5efdc'; c.fillRect(0, 0, 512, 384);
+    c.fillStyle = '#1c5a34'; c.font = 'bold 44px sans-serif'; c.textAlign = 'center';
+    c.fillText('HAR GHAR ₹150', 256, 58);
+    c.fillStyle = '#2a6a3a';
+    for (let r = 0; r < 8; r++) for (let col = 0; col < 10; col++) {
+      c.beginPath(); c.arc(66 + col * 44, 96 + r * 22, 8, 0, Math.PI * 2); c.fill();
+    }
+    c.fillStyle = '#8a2a2a'; c.font = 'bold 72px sans-serif';
+    c.fillText('₹12,000', 256, 348);
+  });
+  const tally = new THREE.Group();
+  const tBoard = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.05), std({ map: tallyTex, roughness: 0.85 }));
+  tBoard.position.y = 1.15; tally.add(tBoard);
+  const tFrame = shadowed(box(1.5, 1.15, 0.05, woodMat)); tFrame.position.set(0, 1.15, -0.03); tally.add(tFrame);
+  for (const lx of [-0.6, 0.6]) {
+    const leg = shadowed(box(0.07, 1.15, 0.07, woodMat)); leg.position.set(lx, 0.58, 0); tally.add(leg);
+    const back = shadowed(box(0.07, 1.3, 0.07, woodMat)); back.position.set(lx, 0.65, -0.35); back.rotation.x = 0.4; tally.add(back);
+  }
+  tally.position.set(1.7, 0, -0.8); sadakGroup.add(tally); tallyMesh = tally;
 
   // ================= GHARHERO (-64, safed-neela, indoor — hero's own home, matka) =================
   gharHeroGroup.position.x = -64;
@@ -585,20 +663,31 @@ async function buildWorld() {
   wallClock(gharHeroGroup, -3.4, 2.45, -2.32);
   bulbOnCeiling(gharHeroGroup, 2.4, -1.5);
 
+  // v2 FLOOR FIX: each room gets a woven rug + a floor prop so the foreground
+  // floor is never a big empty plane (v1: 25–55% empty floor in wides).
+  const rug1 = shadowed(box(2.2, 0.02, 1.4, std({ color: 0x8a3a2a, roughness: 1 }))); rug1.position.set(-0.8, 0.03, 1.8); ghar1Group.add(rug1);
+  const rug2 = shadowed(box(2.2, 0.02, 1.4, std({ color: 0x3a6a5a, roughness: 1 }))); rug2.position.set(0, 0.03, 1.8); ghar2Group.add(rug2);
+  const rug3 = shadowed(box(2.2, 0.02, 1.4, std({ color: 0x6a5a3a, roughness: 1 }))); rug3.position.set(0, 0.03, 1.8); dukaanGroup.add(rug3);
+  const rug4 = shadowed(box(2.2, 0.02, 1.4, std({ color: 0x4a5a8a, roughness: 1 }))); rug4.position.set(0, 0.03, 1.8); gharHeroGroup.add(rug4);
+  const g1bucket = shadowed(cyl(0.16, 0.12, 0.3, std({ color: 0x8a2a2a, roughness: 0.7 }), 10));
+  g1bucket.position.set(-3.2, 0.15, -0.8); ghar1Group.add(g1bucket);
+  const g2crate = shadowed(box(0.5, 0.5, 0.5, woodMat)); g2crate.position.set(3.4, 0.25, 1.6); ghar2Group.add(g2crate);
+  const dCrate = shadowed(box(0.5, 0.5, 0.5, woodMat)); dCrate.position.set(-3.2, 0.25, 1.8); dukaanGroup.add(dCrate);
+
   // ---------- HAND PROPS (held in the hero's hands, placed per-frame) ----------
   handPropGroups.machine = machineMesh();
   handPropGroups.glass = glassMesh();
-  // The painter's 'reach' hand sits ~0.22 m BELOW the HAND_POS height at the
-  // card's edge (the arm is clipped there by the tilt) — without this the
-  // glass floats above the hand in s02a/s13a/s14a (seen in the crops).
-  handPropGroups.glass.userData.yOff = -0.22;
+  // v2: glass yOff REMOVED — the old -0.22 was a workaround for the tilt gap
+  // (the drawn hand sat ~0.22 below the prop); the tilt-rotation fix in
+  // renderFrame now puts the prop exactly at the drawn hand, so yOff=0.
   handPropGroups.filter = filterMesh();
   // TWO filter instances — s15a holds one filter in EACH hand; one shared mesh
   // can only be in one place (first still showed the right hand empty).
   handPropGroups.filter2 = filterMesh();
   handPropGroups.steelGlass = steelGlassMesh();
-  handPropGroups.cashStack = cashStackMesh(4);
-  handPropGroups.cashSingle = cashStackMesh(1);
+  handPropGroups.cashStack = cashStackMesh(4, '₹150');
+  handPropGroups.cashStack3 = cashStackMesh(3, '₹150'); // s30: one note counted out
+  handPropGroups.cashSingle = cashStackMesh(1, '₹500');
   for (const g of Object.values(handPropGroups)) { g.visible = false; scene.add(g); }
 }
 
@@ -688,15 +777,19 @@ window.renderFrame = (f) => {
   const cp = cam.pos;
   // one set visible at a time — no set leak (LAYOUT LOCK)
   for (const [k, g] of Object.entries(SET_GROUPS)) g.visible = shot.set === k;
+  // v2b: tally board only in the hisaab shots — in s04 it sat in the background
+  // reading "₹12,000" and spoiled the reveal 25 shots early.
+  if (tallyMesh) tallyMesh.visible = (shot.id === 's29' || shot.id === 's30');
   // TDS machine screen — number is an object (the screen), never a board
   const mn = MACHINE_NUMBERS[shot.id];
   if (mn) setMachineScreen(mn);
   // glass water colour — clean blue vs dirty brown
   if (GLASS_WATER[shot.id] !== undefined) glassWaterMat.color.set(GLASS_WATER[shot.id]);
-  // clocks — slow tick
+  // clocks — 9:00 → 18:00 across the film, MONOTONIC (v1 had the minute hand
+  // 12x too SLOW, so the clock ran backwards: 12:15 → 11:20 → 5:00 → 6:00).
   for (const [hh, hm] of clockHands) {
-    hh.rotation.z = -f * 0.002;
-    hm.rotation.z = -f * 0.002 / 12;
+    hh.rotation.z = Math.PI / 2 - f * 0.002255;
+    hm.rotation.z = -f * 0.02706;
   }
   // bulb flicker (subtle)
   for (const bl of bulbLights) bl.intensity = (ENVS[shot.env].bulb) * (1 + Math.sin(f * 0.08) * 0.08);
@@ -718,16 +811,39 @@ window.renderFrame = (f) => {
     const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
     const yaw = Math.atan2(cp[0] - hx, cp[2] - hz);
     const hs = H.s || 1;
-    const HAND_POS = { reach: [0.60, 1.29], up: [0.31, 1.41], point: [0.50, 1.11], belly: [0.05, 0.79], hang: [0.22, 0.65], wave: [0.38, 1.35], lift: [0.30, 1.44], shield: [0.22, 0.68], hip: [0.31, 0.77], cross: [0.22, 0.92] };
+    // HAND_POS: exact painter endpoints for the hero (seed 17) — canvas hand
+    // endpoint -> world: lat = (x-300)*0.00205, ht = (1000-y)*0.00205.
+    // (HH=213.7, chin=449, torsoBot=680; the old table used HH=222, so every
+    // height was ~0.04 too high and the dot peeked below short props — f_1770
+    // cash. 'cross' lat is the MAGNITUDE; its sign flips per side, see below.)
+    const HAND_POS = { reach: [0.60, 1.30], up: [0.31, 1.41], point: [0.50, 1.12], belly: [0.06, 0.81], hang: [0.22, 0.67], wave: [0.35, 1.35], lift: [0.22, 1.44], shield: [0.12, 0.70], hip: [0.19, 0.79], cross: [0.07, 0.94], cheek: [0.06, 1.22], temple: [0.32, 1.39], thumb: [0.41, 1.13] };
+    // v2 GRIP FIX: the painter rotates the upper body (arms+hands) by tiltBody =
+    // idle.tilt + beatTilt*3 around the hip pivot (hipY = 642/1000 of the card),
+    // but v1 placed the prop at the UNROTATED hand — a -3..-5 beat tilt became
+    // -9..-15 deg of body rotation and swung the drawn hand ~0.15 m away from
+    // the prop (the floating filter/cash/machine). Rotate the prop offset by the
+    // same angle. Prop sits 0.08 IN FRONT of the card plane (was 0.15 behind,
+    // so the drawn dot covered the prop instead of the prop hiding the dot).
+    const tiltBody = Math.round(idle(f, 17).tilt + heroSt.tilt * 3);
+    const ta = tiltBody * Math.PI / 180, tcos = Math.cos(ta), tsin = Math.sin(ta);
+    const pivotY = 0.734 * hs;
     for (const { side, kind } of HP) {
       const g = handPropGroups[kind]; if (!g) continue;
       const pose = side === 'R' ? heroSt.R : heroSt.L;
       const [lat, ht0] = HAND_POS[pose] || HAND_POS.hang;
       // reach arm lift=1 par haath 0.28 upar jaata hai (painter: 0.62*HH) — prop saath chale.
       const ht = pose === 'reach' ? ht0 + 0.28 * heroSt.lift : ht0;
-      const sgn = side === 'R' ? 1 : -1;
+      // v2b CROSS SIGN: the painter's 'cross' arm crosses the body — the R
+      // hand ends on the LEFT (tcx - side*0.45*T.a), so its lat sign is
+      // flipped vs every other pose. Without this the chest prop sat 0.22 m
+      // away from the hand dot (f_10 first frame: dot left of the machine).
+      const sgn = side === 'R' ? (pose === 'cross' ? -1 : 1) : (pose === 'cross' ? 1 : -1);
       const latOff = g.userData.latOff || 0;
-      g.position.set(hx + right.x * (sgn * lat * hs + latOff) + fwd.x * 0.15, ht * hs + (g.userData.yOff || 0), hz + right.z * (sgn * lat * hs + latOff) + fwd.z * 0.15);
+      const dx = sgn * lat * hs + latOff;
+      const dy = ht * hs + (g.userData.yOff || 0) - pivotY;
+      const latR = dx * tcos + dy * tsin;
+      const htR = pivotY + (-dx * tsin + dy * tcos);
+      g.position.set(hx + right.x * latR + fwd.x * -0.08, htR, hz + right.z * latR + fwd.z * -0.08);
       g.rotation.set(g.userData.tiltX || 0, yaw, g.userData.tiltZ || 0);
       g.visible = true;
     }
