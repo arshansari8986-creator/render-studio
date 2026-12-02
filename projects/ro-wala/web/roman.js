@@ -132,7 +132,11 @@ export const romanFront = (p, key, opts = {}) => {
       case "shield": return { pts: [s, [X(4), s[1] + 0.4 * HH], [tcx + side * 0.6 * T.a, torsoBot - 0.1 * HH]], front: true };
       case "cross": return { pts: [s, [X(2), s[1] + 0.38 * HH], [tcx - side * 0.45 * T.a, s[1] + 0.32 * HH]], front: true };
       case "reach": { const lf = (opts.lift || 0) * 0.62 * HH; return { pts: [s, [X(42), s[1] - 0.12 * HH - lf * 0.6], [X(82), s[1] - 0.5 * HH - lf]], front: false }; }
-      case "cheek": return { pts: [s, [X(16), s[1] + 0.05 * HH], [cx + side * (H.a + 2 * u), hc + 0.25 * H.b]], front: false };
+      // v3 round 3: 'cheek' is the DRINK pose — the hand goes to the MOUTH
+      // (cx+0.25*H.a, hc+0.59*H.b, same as the toon painter), not the cheek
+      // (H.a+2u, hc+0.25*H.b put it 0.38 m right of centre, beside the face —
+      // the cup sat at the face's edge and never touched the lips).
+      case "cheek": return { pts: [s, [X(16), s[1] + 0.05 * HH], [cx + side * 0.25 * H.a, hc + 0.59 * H.b]], front: false };
       case "thumb": return { pts: [s, [X(20), s[1] + 0.12 * HH], [X(44), s[1] - 0.12 * HH]], front: false, thumb: true };
       default: return { pts: [s, [X(4), s[1] + 0.48 * HH], [X(3), chin + 1.04 * HH]], front: false };
     }
