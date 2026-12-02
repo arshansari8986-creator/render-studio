@@ -1,0 +1,51 @@
+# RO Wala 3D — Eevee vs Cycles timing + quality test (1 job, 3 stills).
+# DECISION GATE: run this FIRST. Look at eevee_f90.png vs cycles_f90.png and
+# read EEVEE_SEC_PER_FRAME / CYCLES_SEC_PER_FRAME from the log before choosing
+# the full-render route. Do NOT start the full render from this workflow.
+# Trigger: upload ro-wala-3d-test.json LAST (after blend + test script), or
+# workflow_dispatch from the Actions tab.
+name: RO Wala 3D Test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ro-wala-3d-test.json'
+      - '.github/workflows/ro-wala-3d-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libegl1 libgl1 libglx0 libxi6 libxkbcommon0 libxrender1 libxrandr2 fonts-dejavu-core > /dev/null
+      - name: Download Blender 5.2.5 (retry x3, verify tar)
+        run: |
+          for i in 1 2 3; do
+            curl -sL -o blender.tar.xz https://download.blender.org/release/Blender5.2/blender-5.2.5-linux-x64.tar.xz
+            if tar -tf blender.tar.xz > /dev/null 2>&1; then echo "download OK (try $i)"; break; fi
+            echo "download corrupt, retry $i"; sleep 5
+          done
+          tar -xf blender.tar.xz
+          ls blender-5.2.5-linux-x64/blender
+          ./blender-5.2.5-linux-x64/blender --version
+      - name: Eevee vs Cycles test (3 stills)
+        working-directory: projects/ro-wala-3d/blender
+        run: |
+          mkdir -p out
+          xvfb-run -a $GITHUB_WORKSPACE/blender-5.2.5-linux-x64/blender -b ro_3d_full_v2.blend --python test_eevee.py -- out
+          ls -lh out/
+      - name: Upload test stills
+        uses: actions/upload-artifact@v4
+        with:
+          name: ro-3d-test-stills
+          path: projects/ro-wala-3d/blender/out/*.png
+          if-no-files-found: error
