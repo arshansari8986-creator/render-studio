@@ -185,6 +185,7 @@ const SET_GROUPS = { ghar1: ghar1Group, dukaan: dukaanGroup, ghar2: ghar2Group, 
 let clockHands = [];
 let handPropGroups = {};
 let tallyMesh = null; // hisaab tally board — only in s29/s30 (else it spoils the reveal)
+let heroCup = null; // v3 pickup: steel cup on the pedestal — only in s32 u<0.5
 
 // ---------- CASH (same as Bottle — notes in hand, never on a board) ----------
 const cashMat = std({ color: 0x4a7a3a, roughness: 0.85 });
@@ -261,9 +262,11 @@ function glassMesh() {
   water.position.y = 0.01; grp.add(water);
   return grp;
 }
-function filterMesh() {
+function filterMesh(dirty = false) {
   const grp = new THREE.Group();
-  const body = shadowed(cyl(0.07, 0.07, 0.30, std({ color: 0xf2f4f6, roughness: 0.6 }), 14));
+  // v3: dirty = 9 mahine purana filter (bhoora) vs saaf naya (safed) — s28 me
+  // dono haathon me side by side, number bina bole samajh aata hai.
+  const body = shadowed(cyl(0.07, 0.07, 0.30, std({ color: dirty ? 0x8a6a3a : 0xf2f4f6, roughness: 0.6 }), 14));
   grp.add(body);
   const capT = shadowed(cyl(0.075, 0.075, 0.04, std({ color: 0x1e5a8a, roughness: 0.5 }), 14));
   capT.position.y = 0.16; grp.add(capT);
@@ -611,7 +614,9 @@ async function buildWorld() {
   bucket.position.set(2.3, 0.15, -1.2); sadakGroup.add(bucket);
   // v2b: mat moved to mid-lane and smaller — at (0, 2.2) it filled the HIGH
   // camera's foreground as a flat ochre slab.
-  const mat = shadowed(box(1.8, 0.02, 0.7, std({ color: 0x9a7a4a, roughness: 1 }))); mat.position.set(-1.0, 0.03, 1.0); sadakGroup.add(mat);
+  // v3: mat moved to the right foreground and shrunk (was a big flat ochre slab
+  // in the HIGH s04 frame at (-1.0, 1.0), 1.8x0.7).
+  const mat = shadowed(box(1.2, 0.02, 0.5, std({ color: 0x9a7a4a, roughness: 1 }))); mat.position.set(2.8, 0.03, 2.2); sadakGroup.add(mat);
   // v2 TALLY CHART (hisaab as a big object, not a written equation): "HAR GHAR
   // ₹150" + 80 dots + big "₹12,000" on a standing board at the lane's right side.
   const tallyTex = canvasTex(512, 384, (c) => {
@@ -639,14 +644,24 @@ async function buildWorld() {
   gharHeroGroup.position.x = -64;
   roomShell(gharHeroGroup, stoneWarm, plasterHero, ceilMat, true);
   roomLight(gharHeroGroup, 0, 2.5, 0.8);
-  // matka on a wooden stand (the twist object) — stand at x=-0.9 so the matka
-  // is fully inside the s17a frame (at x=-1.5 it was half-cut by the left edge).
-  const standTop = shadowed(box(0.7, 0.06, 0.7, woodMat)); standTop.position.set(-0.9, 0.55, -1.2); gharHeroGroup.add(standTop);
-  for (const [lx, lz] of [[-1.2, -1.5], [-0.6, -1.5], [-1.2, -0.9], [-0.6, -0.9]]) {
+  // matka on a wooden stand (the twist object) — stand at x=-0.5 so the matka
+  // sits behind the hero's left shoulder in s32–s35 (at x=-0.9 it was half-cut
+  // by the v3 pickup camera's left edge).
+  const standTop = shadowed(box(0.7, 0.06, 0.7, woodMat)); standTop.position.set(-0.5, 0.55, -1.2); gharHeroGroup.add(standTop);
+  for (const [lx, lz] of [[-0.8, -1.5], [-0.2, -1.5], [-0.8, -0.9], [-0.2, -0.9]]) {
     const leg = shadowed(box(0.06, 0.55, 0.06, woodMat)); leg.position.set(lx, 0.28, lz); gharHeroGroup.add(leg);
   }
-  const matka = matkaMesh(); matka.position.set(-0.9, 0.58, -1.2); gharHeroGroup.add(matka);
-  const sgHero = steelGlassMesh(); sgHero.position.set(-0.5, 0.63, -1.1); gharHeroGroup.add(sgHero);
+  const matka = matkaMesh(); matka.position.set(-0.5, 0.58, -1.2); gharHeroGroup.add(matka);
+  // v3 PICKUP PEDESTAL: a tall wooden pedestal at the hero's RIGHT (local
+  // 0.35, 0.55 → world -63.65, 0.55), top at 1.52 m — the steel cup sits on it
+  // at hand height, directly under the hero's reaching R hand (s32 beat 1:
+  // hand 1.60 m). v3 fix: (0.4, 0.7) put the cup 0.17 m behind the hand, so
+  // the hand hovered left of the cup instead of gripping it. At u>=0.5 the
+  // set cup hides and the hand-prop cup appears (renderFrame toggles heroCup)
+  // — one real grab, same side, no teleport.
+  const pedCol = shadowed(box(0.3, 1.48, 0.3, woodMat)); pedCol.position.set(0.35, 0.74, 0.55); gharHeroGroup.add(pedCol);
+  const pedTop = shadowed(box(0.42, 0.04, 0.42, woodMat)); pedTop.position.set(0.35, 1.5, 0.55); gharHeroGroup.add(pedTop);
+  heroCup = steelGlassMesh(); heroCup.position.set(0.35, 1.57, 0.55); gharHeroGroup.add(heroCup);
   // charpai (wood frame + woven top)
   const chFrame = shadowed(box(1.8, 0.1, 0.9, woodMat)); chFrame.position.set(2.2, 0.35, 0.8); gharHeroGroup.add(chFrame);
   const chTop = shadowed(box(1.7, 0.03, 0.8, std({ map: P.tex(P.weave(25, [40, 60, 70])), roughness: 1 })));
@@ -683,7 +698,8 @@ async function buildWorld() {
   handPropGroups.filter = filterMesh();
   // TWO filter instances — s15a holds one filter in EACH hand; one shared mesh
   // can only be in one place (first still showed the right hand empty).
-  handPropGroups.filter2 = filterMesh();
+  // v3: the L filter is DIRTY (9 mahine purana) vs the R clean one (s28).
+  handPropGroups.filter2 = filterMesh(true);
   handPropGroups.steelGlass = steelGlassMesh();
   handPropGroups.cashStack = cashStackMesh(4, '₹150');
   handPropGroups.cashStack3 = cashStackMesh(3, '₹150'); // s30: one note counted out
@@ -780,6 +796,9 @@ window.renderFrame = (f) => {
   // v2b: tally board only in the hisaab shots — in s04 it sat in the background
   // reading "₹12,000" and spoiled the reveal 25 shots early.
   if (tallyMesh) tallyMesh.visible = (shot.id === 's29' || shot.id === 's30');
+  // v3 pickup: the pedestal cup shows only while the hand is still reaching
+  // (s32 first half); once grabbed it lives in the hand (s32 u>=0.5, s33).
+  if (heroCup) heroCup.visible = (shot.id === 's32' && u < 0.5);
   // TDS machine screen — number is an object (the screen), never a board
   const mn = MACHINE_NUMBERS[shot.id];
   if (mn) setMachineScreen(mn);
@@ -813,9 +832,11 @@ window.renderFrame = (f) => {
     const hs = H.s || 1;
     // HAND_POS: exact painter endpoints for the hero (seed 17) — canvas hand
     // endpoint -> world: lat = (x-300)*0.00205, ht = (1000-y)*0.00205.
-    // (HH=213.7, chin=449, torsoBot=680; the old table used HH=222, so every
-    // height was ~0.04 too high and the dot peeked below short props — f_1770
-    // cash. 'cross' lat is the MAGNITUDE; its sign flips per side, see below.)
+    // 'cheek' lat 0.06/ht 1.22 (v3 round 3 — the hand goes to the MOUTH, not
+    // the cheek: roman.js 'cheek' now ends at cx+0.25*H.a, hc+0.59*H.b, the
+    // toon painter's mouth point; the cup's bottom overlaps the lips, and the
+    // hand grips it there. The round-1 value [0.252, 1.293] was the painter's
+    // OLD cheek endpoint — it put the cup beside the face, not at the lips.)
     const HAND_POS = { reach: [0.60, 1.30], up: [0.31, 1.41], point: [0.50, 1.12], belly: [0.06, 0.81], hang: [0.22, 0.67], wave: [0.35, 1.35], lift: [0.22, 1.44], shield: [0.12, 0.70], hip: [0.19, 0.79], cross: [0.07, 0.94], cheek: [0.06, 1.22], temple: [0.32, 1.39], thumb: [0.41, 1.13] };
     // v2 GRIP FIX: the painter rotates the upper body (arms+hands) by tiltBody =
     // idle.tilt + beatTilt*3 around the hip pivot (hipY = 642/1000 of the card),
@@ -827,8 +848,12 @@ window.renderFrame = (f) => {
     const tiltBody = Math.round(idle(f, 17).tilt + heroSt.tilt * 3);
     const ta = tiltBody * Math.PI / 180, tcos = Math.cos(ta), tsin = Math.sin(ta);
     const pivotY = 0.734 * hs;
-    for (const { side, kind } of HP) {
+    for (const { side, kind, from, to, yOff } of HP) {
       const g = handPropGroups[kind]; if (!g) continue;
+      // v3: hand props can appear/disappear mid-shot (the s32 pickup: the
+      // steel cup enters the hand only at the grab, u>=0.5).
+      if (from !== undefined && u < from) continue;
+      if (to !== undefined && u >= to) continue;
       const pose = side === 'R' ? heroSt.R : heroSt.L;
       const [lat, ht0] = HAND_POS[pose] || HAND_POS.hang;
       // reach arm lift=1 par haath 0.28 upar jaata hai (painter: 0.62*HH) — prop saath chale.
@@ -840,7 +865,10 @@ window.renderFrame = (f) => {
       const sgn = side === 'R' ? (pose === 'cross' ? -1 : 1) : (pose === 'cross' ? 1 : -1);
       const latOff = g.userData.latOff || 0;
       const dx = sgn * lat * hs + latOff;
-      const dy = ht * hs + (g.userData.yOff || 0) - pivotY;
+      // v3 round 2: a per-entry yOff (s33 drink: the 'cheek' hand sits 0.11 m
+      // above the mouth, so the cup's bottom just misses the lips — lower the
+      // prop 0.06 so it overlaps them; the hand grips the cup's top).
+      const dy = ht * hs + (yOff || g.userData.yOff || 0) - pivotY;
       const latR = dx * tcos + dy * tsin;
       const htR = pivotY + (-dx * tsin + dy * tcos);
       g.position.set(hx + right.x * latR + fwd.x * -0.08, htR, hz + right.z * latR + fwd.z * -0.08);
