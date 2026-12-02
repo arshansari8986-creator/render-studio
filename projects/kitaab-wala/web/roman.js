@@ -138,10 +138,21 @@ export const romanFront = (p, key, opts = {}) => {
     }
   };
   const arms = [arm(-1, L), arm(1, R)];
+  arms[0].grip = !!opts.gripL; arms[1].grip = !!opts.gripR; // v2 GRIP (opts.gripL/R)
   const drawArm = (a) => {
     p.stroke(curve(a.pts[0], a.pts[1], a.pts[2]), 5.2 * u, armCol);
     const [hx, hy] = a.pts[2];
-    p.dot(hx, hy, 5.5 * u);
+    if (a.grip) {
+      // v2 GRIP: wrapped hand — big skin blob + finger strokes curling back
+      // toward the arm, so a held book/cash reads as gripped, not floating.
+      const dx = a.pts[2][0] - a.pts[1][0], dy = a.pts[2][1] - a.pts[1][1];
+      const al = Math.hypot(dx, dy) || 1; const nx = dx / al, ny = dy / al;
+      p.dot(hx, hy, 10 * u, skin);
+      p.dot(hx + nx * 3 * u, hy + ny * 3 * u, 8 * u, skin);
+      for (let k = -1; k <= 1; k++) {
+        p.stroke([[hx - ny * 5 * u * k, hy + nx * 5 * u * k], [hx - ny * 9 * u * k - nx * 5 * u, hy + nx * 9 * u * k - ny * 5 * u]], 3 * u, '#8a5a3b');
+      }
+    } else p.dot(hx, hy, 5.5 * u);
     if (a.finger) { const dx = a.pts[2][0] - a.pts[1][0], dy = a.pts[2][1] - a.pts[1][1], l = Math.hypot(dx, dy); p.stroke([[hx, hy], [hx + dx / l * 14 * u, hy + dy / l * 14 * u]], 2.6 * u); }
     if (a.thumb) p.stroke([[hx, hy], [hx + Math.sign(hx - cx) * 6 * u, hy - 12 * u]], 2.6 * u);
   };
