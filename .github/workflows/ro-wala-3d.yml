@@ -1,0 +1,131 @@
+# RO Wala 3D — FULL RENDER (Cycles route — DECIDED 3 Dec 2026).
+# DECISION: CYCLES wins. GitHub test run #1 (2 Dec 20:26 IST) rendered 3 stills,
+# judged by eye: Cycles 25.0 s/frame vs Eevee 79.7 s/frame on the runner
+# (Eevee is slow there — no GPU, software rendering). Visually Cycles is equal
+# or slightly better (softer light falloff). Cycles, 16 samples, denoise ON.
+#   2089 frames, 24 jobs x ~87 frames, 1080x1920, timeout 360 min per job.
+#   At the runner-measured 25 s/frame, 87 frames take ~36 min per job;
+#   at the slowest local rate (230 s/frame) 87 frames take ~5.6 h, still
+#   inside the 360-min timeout. Quality: 1080x1920 / 16 samples / denoise ON.
+# Blend: projects/ro-wala-3d/blender/ro_3d_full_v3.blend
+#   (v3 = S02/S18 camera fix + S34 left-arm hang fix; v2 NOT used anymore).
+# Trigger: upload ro-wala-3d.json LAST (after blend + scripts), or
+# workflow_dispatch from the Actions tab.
+name: RO Wala 3D Full Render
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ro-wala-3d.json'
+      - '.github/workflows/ro-wala-3d.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: c01, start: 1, end: 87}
+          - {name: c02, start: 88, end: 174}
+          - {name: c03, start: 175, end: 261}
+          - {name: c04, start: 262, end: 348}
+          - {name: c05, start: 349, end: 435}
+          - {name: c06, start: 436, end: 522}
+          - {name: c07, start: 523, end: 609}
+          - {name: c08, start: 610, end: 696}
+          - {name: c09, start: 697, end: 783}
+          - {name: c10, start: 784, end: 870}
+          - {name: c11, start: 871, end: 957}
+          - {name: c12, start: 958, end: 1044}
+          - {name: c13, start: 1045, end: 1131}
+          - {name: c14, start: 1132, end: 1218}
+          - {name: c15, start: 1219, end: 1305}
+          - {name: c16, start: 1306, end: 1392}
+          - {name: c17, start: 1393, end: 1479}
+          - {name: c18, start: 1480, end: 1566}
+          - {name: c19, start: 1567, end: 1653}
+          - {name: c20, start: 1654, end: 1740}
+          - {name: c21, start: 1741, end: 1827}
+          - {name: c22, start: 1828, end: 1914}
+          - {name: c23, start: 1915, end: 2001}
+          - {name: c24, start: 2002, end: 2089}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install system deps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libegl1 libgl1 libglx0 libxi6 libxkbcommon0 libxrender1 libxrandr2 fonts-dejavu-core > /dev/null
+      - name: Download Blender 5.2.5 (mirrors + verify)
+        run: |
+          URLS="https://download.blender.org/release/Blender5.2/blender-5.2.5-linux-x64.tar.xz https://mirrors.ocf.berkeley.edu/blender/release/Blender5.2/blender-5.2.5-linux-x64.tar.xz https://mirror.clarkson.edu/blender/release/Blender5.2/blender-5.2.5-linux-x64.tar.xz"
+          ok=0
+          for url in $URLS; do
+            for i in 1 2; do
+              echo "trying $url (attempt $i)"
+              if curl -fSL --retry 2 --retry-delay 10 -o blender.tar.xz "$url"; then
+                sz=$(stat -c%s blender.tar.xz)
+                echo "downloaded $sz bytes"
+                if [ "$sz" -gt 300000000 ] && tar -tf blender.tar.xz > /dev/null 2>&1; then echo "download OK from $url"; ok=1; break 2; fi
+                echo "bad file from $url (size $sz), trying next"
+              else
+                echo "curl failed for $url (attempt $i)"
+              fi
+              sleep 5
+            done
+          done
+          [ "$ok" = "1" ] || { echo "ERROR: Blender download failed from all mirrors"; exit 1; }
+          tar -xf blender.tar.xz
+          ls blender-5.2.5-linux-x64/blender
+      - name: Render chunk ${{ matrix.name }} (${{ matrix.start }}-${{ matrix.end }})
+        working-directory: projects/ro-wala-3d/blender
+        run: |
+          mkdir -p frames
+          xvfb-run -a $GITHUB_WORKSPACE/blender-5.2.5-linux-x64/blender -b ro_3d_full_v3.blend --python render_range.py -- CYCLES ${{ matrix.start }} ${{ matrix.end }} frames
+          ls frames/ | wc -l
+      - name: Upload frames
+        uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.name }}
+          path: projects/ro-wala-3d/blender/frames/*.png
+          if-no-files-found: error
+
+  finish:
+    needs: render
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Assemble sequence and encode
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          python3 - <<'PYEOF'
+          import os, shutil, glob
+          os.makedirs('seq', exist_ok=True)
+          for i in range(1, 2090):
+              hits = glob.glob(f'artifacts/**/frame_{i:04d}.png', recursive=True)
+              assert hits, i
+              shutil.copy(hits[0], f'seq/{i:04d}.png')
+          assert len(os.listdir('seq')) == 2089
+          print('assembled 2089 frames')
+          PYEOF
+          ffmpeg -y -v error -framerate 30 -i seq/%04d.png -i projects/ro-wala-3d/blender/mix_3d.wav -c:v libx264 -pix_fmt yuv420p -crf 18 -preset medium -c:a aac -b:a 192k -t 69.63 -movflags +faststart RO-Wala-3D-FULL.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,codec_name,width,height,r_frame_rate -of default=noprint_wrappers=1 RO-Wala-3D-FULL.mp4
+      - name: Publish release with the video
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="ro-wala-3d-${{ github.run_number }}"
+          gh release create "$TAG" RO-Wala-3D-FULL.mp4 \
+            --title "RO Wala 3D run ${{ github.run_number }}" \
+            --notes "Blender 5.2.5 Cycles full RO Wala 3D (24 parallel chunks, 2089 frames, 1080x1920, 16 samples, denoise ON, 69.63s)"
