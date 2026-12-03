@@ -1,5 +1,5 @@
 # render_range.py — RO Wala 3D full render, one chunk on a GitHub runner.
-# Usage (inside blender): blender -b ro_3d_full_v2.blend --python render_range.py -- <engine> <start> <end> <outdir>
+# Usage (inside blender): blender -b ro_3d_full_v3.blend --python render_range.py -- <engine> <start> <end> <outdir>
 #   engine: EEVEE or CYCLES
 #   EEVEE: 1080x1920, Eevee defaults. CYCLES: 1080x1920, CPU, 16 samples, denoise ON.
 # Writes <outdir>/frame_%04d.png for frames start..end, prints sec/frame.
@@ -10,7 +10,7 @@ import bpy, sys, time, os
 argv = sys.argv[sys.argv.index("--") + 1:]
 engine, start, end, outdir = argv[0], int(argv[1]), int(argv[2]), argv[3]
 os.makedirs(outdir, exist_ok=True)
-bpy.ops.wm.open_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), "ro_3d_full_v2.blend"))
+bpy.ops.wm.open_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), "ro_3d_full_v3.blend"))
 sc = bpy.context.scene
 if sc.sequence_editor:
     bpy.context.scene.sequence_editor_clear()
